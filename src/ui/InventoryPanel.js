@@ -17,6 +17,7 @@ export class InventoryPanel {
     this.dialog = document.getElementById('inventory-overlay');
     this.doll = document.getElementById('inv-doll');
     this.art = document.getElementById('hero-art');
+    this.classChoice = document.getElementById('hero-class-choice');
     this.grid = document.getElementById('inv-grid');
     this.filters = document.getElementById('inv-filters');
     this.autosell = document.getElementById('inv-autosell');
@@ -63,6 +64,10 @@ export class InventoryPanel {
 
   _bindEvents() {
     document.getElementById('inv-close-btn').addEventListener('click', () => this.close());
+    this.classChoice.addEventListener('click', () => {
+      this.close();
+      window.game.openClassGraph({ filter: 'available' });
+    });
     this.dialog.addEventListener('click', event => {
       if (event.target !== this.dialog) return;
       const { left, right, top, bottom } = this.dialog.getBoundingClientRect();
@@ -184,6 +189,11 @@ export class InventoryPanel {
     const { maxHp, atk, def } = this.state.getStats();
     document.getElementById('hero-class-name').textContent = cls?.name ?? 'Новичок';
     document.getElementById('hero-level').textContent = `Уровень ${number.format(this.state.level)}`;
+    const nextLevel = this.state.getNextClassLevel();
+    const ready = this.state.level >= nextLevel;
+    this.classChoice.hidden = !Number.isFinite(nextLevel);
+    this.classChoice.disabled = !ready;
+    this.classChoice.textContent = ready ? 'Выбрать класс →' : `Выбор класса с ур. ${nextLevel}`;
     document.getElementById('hero-max-hp').textContent = compact.format(maxHp);
     document.getElementById('hero-attack').textContent = compact.format(atk);
     document.getElementById('hero-defense').textContent = compact.format(def);

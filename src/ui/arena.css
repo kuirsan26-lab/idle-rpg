@@ -120,7 +120,7 @@
 .bs-player-block, .bs-enemies-block { width: auto; flex: 1; min-width: 0; background: #180e15ea; border: 1px solid #7e5342; border-radius: 5px; }
 .bs-player-block { padding: 6px 8px; }
 .bs-player-header { margin-bottom: 5px; }
-.bs-player-name { font: bold 12px Georgia, serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bs-player-name { font: 600 12px/1.25 system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bs-level { color: #c3a489; white-space: nowrap; }
 .bs-player-status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bs-hp-bar { height: 10px; border: 1px solid #6a5942; background: #201820; }
@@ -133,7 +133,7 @@
 .bs-enemies-block { padding: 4px; }
 .bs-enemies-list { gap: 3px; max-height: 97px; overflow-y: auto; }
 .bs-enemy-chip { flex: 1 0 auto; background: #271319; border-color: #623039; max-width: 100%; }
-.bs-enemy-name { color: #f5c2ad; }
+.bs-enemy-name { color: #f5dfd4; font: 600 11px/1.2 system-ui, sans-serif; }
 .bs-enemy-hp-bar { height: 5px; background: #1b1219; }
 .bs-enemy-hp-fill { filter: brightness(1.4); }
 .bs-mob-tooltip { display: none; }

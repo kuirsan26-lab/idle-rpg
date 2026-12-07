@@ -10,6 +10,8 @@ import { installSave } from './GameStateSave.js';
 import { ACHIEVEMENTS } from '../data/achievements.js';
 import { ZONES_MAP, ZONE_IDS } from '../data/zones.js';
 
+const PRESTIGE_CLASSES = [...CLASS_MAP.values()].filter(cls => cls.prestige && cls.requires?.length);
+
 // Базовые статы на 1-м уровне
 const BASE_STATS = { hp: 130, atk: 14, def: 7, spd: 1.3 };
 
@@ -317,32 +319,39 @@ export class GameState extends EventBus {
   /** Проверить, может ли игрок взять класс */
   canUnlockClass(classId) {
     const cls = CLASS_MAP.get(classId);
-    if (!cls) return false;
-    if (this.unlockedClasses.has(classId)) return false;
-    // Prestige class: accessible if currentClass is in requires[] and all other reqs discovered
+    if (!cls || !this._canReachClass(cls)) return false;
+    const cost = DEPTH_GOLD_COST[cls.depth] ?? Infinity;
+    const level = DEPTH_LEVEL_REQ[cls.depth] ?? 999;
+    return this.level >= level && this.gold >= cost;
+  }
+
+  _canReachClass(cls) {
+    if (this.unlockedClasses.has(cls.id)) return false;
     if (cls.prestige && cls.requires?.length) {
-      if (!cls.requires.includes(this.currentClass)) return false;
-      const otherReqs = cls.requires.filter(rid => rid !== this.currentClass);
-      if (!otherReqs.every(rid => this.discoveredClasses.has(rid))) return false;
-    } else {
-      if (cls.parent !== this.currentClass) return false;
-      if (cls.requires?.length && !cls.requires.every(id => this.discoveredClasses.has(id))) return false;
+      return cls.requires.includes(this.currentClass) &&
+        cls.requires.every(id => id === this.currentClass || this.discoveredClasses.has(id));
     }
-    const cost  = DEPTH_GOLD_COST[cls.depth] ?? Infinity;
-    const lvReq = DEPTH_LEVEL_REQ[cls.depth] ?? 999;
-    return this.level >= lvReq && this.gold >= cost;
+    return cls.parent === this.currentClass &&
+      (!cls.requires?.length || cls.requires.every(id => this.discoveredClasses.has(id)));
+  }
+
+  /** Варианты развития текущего класса с учётом открытых предков. */
+  getNextClassIds() {
+    const children = CHILDREN_MAP.get(this.currentClass) ?? [];
+    const candidates = new Set(children);
+    for (const cls of PRESTIGE_CLASSES) {
+      if (cls.requires.includes(this.currentClass)) candidates.add(cls.id);
+    }
+    return [...candidates].filter(id => this._canReachClass(CLASS_MAP.get(id)));
+  }
+
+  getNextClassLevel() {
+    return Math.min(...this.getNextClassIds().map(id => DEPTH_LEVEL_REQ[CLASS_MAP.get(id).depth] ?? Infinity));
   }
 
   /** Доступные для разблокировки классы (дети текущего + престиж через requires) */
   getAvailableClasses() {
-    const children = CHILDREN_MAP.get(this.currentClass) || [];
-    const result = children.filter(id => this.canUnlockClass(id));
-    // Also check prestige classes reachable via requires[] from current class
-    for (const [id, cls] of CLASS_MAP) {
-      if (!cls.prestige || !cls.requires?.includes(this.currentClass)) continue;
-      if (!result.includes(id) && this.canUnlockClass(id)) result.push(id);
-    }
-    return result;
+    return this.getNextClassIds().filter(id => this.canUnlockClass(id));
   }
 
   /** Сменить класс (с оплатой) */

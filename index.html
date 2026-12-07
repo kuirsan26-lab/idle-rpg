@@ -364,7 +364,7 @@
       display: flex; align-items: center; justify-content: center;
       overflow: hidden;
     }
-    #game-container canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+    #game-container canvas { display: block; }
 
     /* ═══════════════════════════ STATS PANEL ═══════════════════════════ */
     #stats-panel {
@@ -1608,6 +1608,7 @@
           <div class="hero-sheet-identity">
             <p id="hero-level"></p>
             <h3 id="hero-class-name"></h3>
+            <button id="hero-class-choice" type="button" aria-controls="class-graph-overlay" disabled hidden></button>
           </div>
         </div>
         <div id="hero-equipment" class="hero-equipment" aria-label="Слоты снаряжения"></div>

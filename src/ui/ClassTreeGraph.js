@@ -3,7 +3,7 @@
  * Replaces radial canvas graph for better readability.
  */
 import {
-  CLASS_MAP, CHILDREN_MAP, BRANCH_COLORS,
+  CLASS_MAP, BRANCH_COLORS,
   DEPTH_LEVEL_REQ, DEPTH_GOLD_COST, getAncestors, getCumulativeBonuses,
 } from '../data/classes.js';
 
@@ -16,6 +16,8 @@ export class ClassTreeGraph {
     this.state      = state;
     this._nodeEls   = new Map(); // id → div
     this._deepShown = false;
+    this._nextChoiceIds = new Set();
+    this._extraChoiceNodes = new Map();
     this._filter    = 'all'; // 'all' | 'unlocked' | 'available'
 
     this._buildOverlay();
@@ -29,7 +31,7 @@ export class ClassTreeGraph {
     ];
 
     window.game = window.game || {};
-    window.game.openClassGraph = () => this.open();
+    window.game.openClassGraph = options => this.open(options);
 
     this._updateBtnPulse();
   }
@@ -100,7 +102,7 @@ export class ClassTreeGraph {
         this._filter = btn.dataset.filter;
         filterBar.querySelectorAll('.cls-filter-btn').forEach(b => b.classList.remove('cls-filter-active'));
         btn.classList.add('cls-filter-active');
-        this._applyFilter();
+        this._refreshNodes();
       });
     });
     el.appendChild(filterBar);
@@ -297,18 +299,11 @@ export class ClassTreeGraph {
     const color  = BRANCH_COLORS[cls.branch] ?? '#888';
     const cost   = DEPTH_GOLD_COST[cls.depth] ?? 0;
     const lvl    = DEPTH_LEVEL_REQ[cls.depth] ?? 0;
-    const isPrestigeFromCur = !!(cls.prestige && cls.requires?.includes(cur) && cls.parent !== cur);
     const allReqsMet = !!(cls.prestige && cls.requires?.length &&
       cls.requires.every(rid => this.state.discoveredClasses.has(rid) || rid === cur || anc.has(rid)));
-    const isDisc  = this.state.discoveredClasses.has(id) || isCur || anc.has(id) || allReqsMet;
-    const reqsMet = !cls.requires?.length || (isPrestigeFromCur
-      ? cls.requires.filter(rid => rid !== cur).every(rid => this.state.discoveredClasses.has(rid))
-      : cls.requires.every(rid => this.state.discoveredClasses.has(rid)));
-    const isAvail = (cls.parent === cur || isPrestigeFromCur)
-      && !this.state.unlockedClasses.has(id)
-      && this.state.level >= lvl
-      && this.state.gold >= cost
-      && reqsMet;
+    const canPreview = this._nextChoiceIds.has(id) && this.state.level >= lvl;
+    const isDisc = this.state.discoveredClasses.has(id) || isCur || anc.has(id) || allReqsMet || canPreview;
+    const isAvail = this.state.canUnlockClass(id);
     const isLocked = !isCur && !isAvail && !this.state.unlockedClasses.has(id);
 
     const BNAMES = {
@@ -397,7 +392,7 @@ export class ClassTreeGraph {
     if (isAvail) {
       this._infoPanel.querySelector('#gip-switch')?.addEventListener('click', e => {
         e.stopPropagation();
-        this.state.changeClass(id);
+        if (this.state.canUnlockClass(id) && this.state.changeClass(id)) this._hideInfo();
       });
     }
 
@@ -416,28 +411,7 @@ export class ClassTreeGraph {
 
   // ── State-driven visual refresh ────────────────────────────────────────────
   _hasAvailableClass() {
-    const cur = this.state.currentClass;
-    const children = CHILDREN_MAP.get(cur) || [];
-    for (const id of children) {
-      const cls = CLASS_MAP.get(id);
-      if (!cls || this.state.unlockedClasses.has(id)) continue;
-      const cost = DEPTH_GOLD_COST[cls.depth] ?? Infinity;
-      const lvl  = DEPTH_LEVEL_REQ[cls.depth] ?? 999;
-      if (this.state.level < lvl || this.state.gold < cost) continue;
-      if (cls.requires?.length && !cls.requires.every(rid => this.state.discoveredClasses.has(rid))) continue;
-      return true;
-    }
-    for (const [id, cls] of CLASS_MAP) {
-      if (!cls.prestige || !cls.requires?.includes(cur)) continue;
-      if (this.state.unlockedClasses.has(id)) continue;
-      const cost = DEPTH_GOLD_COST[cls.depth] ?? Infinity;
-      const lvl  = DEPTH_LEVEL_REQ[cls.depth] ?? 999;
-      if (this.state.level < lvl || this.state.gold < cost) continue;
-      const otherReqs = cls.requires.filter(rid => rid !== cur);
-      if (!otherReqs.every(rid => this.state.discoveredClasses.has(rid))) continue;
-      return true;
-    }
-    return false;
+    return this.state.getAvailableClasses().length > 0;
   }
 
   _updateBtnPulse() {
@@ -452,6 +426,8 @@ export class ClassTreeGraph {
 
     const cur = this.state.currentClass;
     const anc = new Set(getAncestors(cur));
+    this._nextChoiceIds = new Set(this._filter === 'available' ? this.state.getNextClassIds() : []);
+    this._showExtraChoices(cur, anc);
 
     for (const [id, node] of this._nodeEls) {
       const cls = CLASS_MAP.get(id);
@@ -461,23 +437,50 @@ export class ClassTreeGraph {
     this._applyFilter();
   }
 
+  _showExtraChoices(cur, anc) {
+    // The full tree caps and lazily loads deep columns. Keep actual choices visible in this filter.
+    const missing = new Set([...this._nextChoiceIds].filter(id => !this._nodeEls.has(id)));
+    for (const [id, node] of this._extraChoiceNodes) {
+      if (missing.has(id)) continue;
+      node.remove();
+      this._extraChoiceNodes.delete(id);
+    }
+    if (!missing.size) {
+      this._extraChoiceColumn?.remove();
+      this._extraChoiceColumn = null;
+      return;
+    }
+    if (!this._extraChoiceColumn) {
+      const column = document.createElement('div');
+      column.className = 'cls-depth-col';
+      const header = document.createElement('div');
+      header.className = 'cls-depth-header';
+      header.textContent = 'Следующие классы';
+      column.appendChild(header);
+      this._tableWrap.prepend(column);
+      this._extraChoiceColumn = column;
+    }
+    for (const id of missing) {
+      const cls = CLASS_MAP.get(id);
+      let node = this._extraChoiceNodes.get(id);
+      if (!node) {
+        node = this._makeNode(id, cls);
+        this._extraChoiceColumn.appendChild(node);
+        this._extraChoiceNodes.set(id, node);
+      }
+      this._styleNode(node, id, cls, cur, anc);
+    }
+  }
+
   _styleNode(node, id, cls, cur, anc) {
     const isCur  = id === cur;
     const isAnc  = anc.has(id) && !isCur;
-    const cost   = DEPTH_GOLD_COST[cls.depth] ?? Infinity;
     const lvl    = DEPTH_LEVEL_REQ[cls.depth] ?? 999;
-    const isPrestigeFromCur = !!(cls.prestige && cls.requires?.includes(cur) && cls.parent !== cur);
     const allReqsMet = !!(cls.prestige && cls.requires?.length &&
       cls.requires.every(rid => this.state.discoveredClasses.has(rid) || rid === cur || anc.has(rid)));
-    const isDisc  = this.state.discoveredClasses.has(id) || isCur || isAnc || allReqsMet;
-    const reqsMet = !cls.requires?.length || (isPrestigeFromCur
-      ? cls.requires.filter(rid => rid !== cur).every(rid => this.state.discoveredClasses.has(rid))
-      : cls.requires.every(rid => this.state.discoveredClasses.has(rid)));
-    const isAvail = (cls.parent === cur || isPrestigeFromCur)
-      && !this.state.unlockedClasses.has(id)
-      && this.state.level >= lvl
-      && this.state.gold >= cost
-      && reqsMet;
+    const canPreview = this._nextChoiceIds.has(id) && this.state.level >= lvl;
+    const isDisc = this.state.discoveredClasses.has(id) || isCur || isAnc || allReqsMet || canPreview;
+    const isAvail = this.state.canUnlockClass(id);
 
     // Reset state classes
     node.classList.remove('cls-current', 'cls-ancestor', 'cls-available', 'cls-locked', 'cls-prestige', 'node-avail-pulse');
@@ -514,14 +517,16 @@ export class ClassTreeGraph {
   }
 
   // ── Open / close ──────────────────────────────────────────────────────────
-  open() {
+  open({ filter = 'all' } = {}) {
     this._overlay.style.display = 'flex';
-    this._filter = 'all';
+    this._filter = filter;
     this._filterBar?.querySelectorAll('.cls-filter-btn').forEach(b =>
-      b.classList.toggle('cls-filter-active', b.dataset.filter === 'all')
+      b.classList.toggle('cls-filter-active', b.dataset.filter === filter)
     );
+    this._tableBody.scrollLeft = 0;
+    this._tableBody.scrollTop = 0;
     this._refreshNodes();
-    this._applyFilter();
+    this._filterBar.querySelector('.cls-filter-active')?.focus({ preventScroll: true });
   }
 
   _applyFilter() {

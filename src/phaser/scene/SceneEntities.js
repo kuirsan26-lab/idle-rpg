@@ -2,6 +2,7 @@
  * Mixin: визуалы игрока и мобов
  * Устанавливается на GameScene.prototype
  */
+import Phaser from 'phaser';
 import { BRANCH_HEX } from '../../data/classes.js';
 import { FLAG_ICONS } from '../../data/mobs.js';
 import { heroAnimKey } from './heroAnims.js';
@@ -199,20 +200,25 @@ export function installEntities(proto) {
     const shadowWidth = body.displayWidth ? Math.max(28, body.displayWidth * 0.56) : 40;
     const shadow    = this.add.ellipse(0, MOB_FEET_Y + 2, shadowWidth, mob.data.isBoss ? 11 : 8, 0x000000, 0.46);
 
-    const labelY = MOB_FEET_Y - (body.displayHeight || 60) - 19;
-    const hpBg = this.add.rectangle(0, labelY + 12, 50, 6, 0x111111);
+    const hpY = MOB_FEET_Y - (body.displayHeight || 60) - 7;
+    const hpBg = this.add.rectangle(0, hpY, 50, 6, 0x111111);
     hpBg.setStrokeStyle(1, 0x222222);
-    const hpFill = this.add.rectangle(-25, labelY + 12, 50, 6,
+    const hpFill = this.add.rectangle(-25, hpY, 50, 6,
       mob.data.isBoss ? 0xff5500 : 0xdd2222);
     hpFill.setOrigin(0, 0.5);
 
-    const flagStr  = (mob.data.flags ?? []).map(f => FLAG_ICONS[f] ?? '').join('');
-    const nameStyle = mob.data.isBoss
-      ? { fontSize: '11px', fill: '#ffaa44', stroke: '#000', strokeThickness: 2, fontStyle: 'bold' }
-      : { fontSize: '10px', fill: '#cc8866', stroke: '#000', strokeThickness: 2 };
-    const label    = flagStr ? `${mob.data.name} ${flagStr}` : mob.data.name;
-    const nameText = this.add.text(0, labelY, label, { fontFamily: 'Segoe UI', ...nameStyle })
-      .setOrigin(0.5);
+    const flags = (mob.data.flags ?? []).map(flag => FLAG_ICONS[flag]).filter(Boolean);
+    const label = [mob.data.name, ...flags].join(' ');
+    const nameText = this.add.text(0, hpY - 5, label, {
+      fontFamily: '"Segoe UI", Arial, sans-serif',
+      fontSize: mob.data.isBoss ? 16 : 13,
+      fontStyle: '600',
+      color: mob.data.isBoss ? '#ffcf86' : '#f5ecdf',
+      backgroundColor: 'rgba(11, 9, 15, 0.84)',
+      padding: { x: 5, y: 2 },
+      resolution: 2,
+    }).setOrigin(0.5, 1);
+    nameText.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
 
     container.add([shadow, body, hpBg, hpFill, nameText]);
 
