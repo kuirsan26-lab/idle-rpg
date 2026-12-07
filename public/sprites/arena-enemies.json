@@ -1,0 +1,493 @@
+{
+    "frames":  {
+                   "slime":  {
+                                 "frame":  {
+                                               "x":  10,
+                                               "y":  68,
+                                               "w":  236,
+                                               "h":  120
+                                           },
+                                 "rotated":  false,
+                                 "trimmed":  false,
+                                 "spriteSourceSize":  {
+                                                          "x":  0,
+                                                          "y":  0,
+                                                          "w":  236,
+                                                          "h":  120
+                                                      },
+                                 "sourceSize":  {
+                                                    "w":  236,
+                                                    "h":  120
+                                                }
+                             },
+                   "goblin":  {
+                                  "frame":  {
+                                                "x":  266,
+                                                "y":  33,
+                                                "w":  236,
+                                                "h":  189
+                                            },
+                                  "rotated":  false,
+                                  "trimmed":  false,
+                                  "spriteSourceSize":  {
+                                                           "x":  0,
+                                                           "y":  0,
+                                                           "w":  236,
+                                                           "h":  189
+                                                       },
+                                  "sourceSize":  {
+                                                     "w":  236,
+                                                     "h":  189
+                                                 }
+                              },
+                   "skeleton":  {
+                                    "frame":  {
+                                                  "x":  522,
+                                                  "y":  19,
+                                                  "w":  236,
+                                                  "h":  218
+                                              },
+                                    "rotated":  false,
+                                    "trimmed":  false,
+                                    "spriteSourceSize":  {
+                                                             "x":  0,
+                                                             "y":  0,
+                                                             "w":  236,
+                                                             "h":  218
+                                                         },
+                                    "sourceSize":  {
+                                                       "w":  236,
+                                                       "h":  218
+                                                   }
+                                },
+                   "orc":  {
+                               "frame":  {
+                                             "x":  778,
+                                             "y":  24,
+                                             "w":  236,
+                                             "h":  207
+                                         },
+                               "rotated":  false,
+                               "trimmed":  false,
+                               "spriteSourceSize":  {
+                                                        "x":  0,
+                                                        "y":  0,
+                                                        "w":  236,
+                                                        "h":  207
+                                                    },
+                               "sourceSize":  {
+                                                  "w":  236,
+                                                  "h":  207
+                                              }
+                           },
+                   "troll":  {
+                                 "frame":  {
+                                               "x":  1034,
+                                               "y":  27,
+                                               "w":  236,
+                                               "h":  201
+                                           },
+                                 "rotated":  false,
+                                 "trimmed":  false,
+                                 "spriteSourceSize":  {
+                                                          "x":  0,
+                                                          "y":  0,
+                                                          "w":  236,
+                                                          "h":  201
+                                                      },
+                                 "sourceSize":  {
+                                                    "w":  236,
+                                                    "h":  201
+                                                }
+                             },
+                   "dragonling":  {
+                                      "frame":  {
+                                                    "x":  1290,
+                                                    "y":  46,
+                                                    "w":  236,
+                                                    "h":  164
+                                                },
+                                      "rotated":  false,
+                                      "trimmed":  false,
+                                      "spriteSourceSize":  {
+                                                               "x":  0,
+                                                               "y":  0,
+                                                               "w":  236,
+                                                               "h":  164
+                                                           },
+                                      "sourceSize":  {
+                                                         "w":  236,
+                                                         "h":  164
+                                                     }
+                                  },
+                   "demon":  {
+                                 "frame":  {
+                                               "x":  10,
+                                               "y":  267,
+                                               "w":  236,
+                                               "h":  233
+                                           },
+                                 "rotated":  false,
+                                 "trimmed":  false,
+                                 "spriteSourceSize":  {
+                                                          "x":  0,
+                                                          "y":  0,
+                                                          "w":  236,
+                                                          "h":  233
+                                                      },
+                                 "sourceSize":  {
+                                                    "w":  236,
+                                                    "h":  233
+                                                }
+                             },
+                   "lich":  {
+                                "frame":  {
+                                              "x":  274,
+                                              "y":  266,
+                                              "w":  219,
+                                              "h":  236
+                                          },
+                                "rotated":  false,
+                                "trimmed":  false,
+                                "spriteSourceSize":  {
+                                                         "x":  0,
+                                                         "y":  0,
+                                                         "w":  219,
+                                                         "h":  236
+                                                     },
+                                "sourceSize":  {
+                                                   "w":  219,
+                                                   "h":  236
+                                               }
+                            },
+                   "dragon":  {
+                                  "frame":  {
+                                                "x":  522,
+                                                "y":  285,
+                                                "w":  236,
+                                                "h":  197
+                                            },
+                                  "rotated":  false,
+                                  "trimmed":  false,
+                                  "spriteSourceSize":  {
+                                                           "x":  0,
+                                                           "y":  0,
+                                                           "w":  236,
+                                                           "h":  197
+                                                       },
+                                  "sourceSize":  {
+                                                     "w":  236,
+                                                     "h":  197
+                                                 }
+                              },
+                   "archdemon":  {
+                                     "frame":  {
+                                                   "x":  781,
+                                                   "y":  266,
+                                                   "w":  229,
+                                                   "h":  236
+                                               },
+                                     "rotated":  false,
+                                     "trimmed":  false,
+                                     "spriteSourceSize":  {
+                                                              "x":  0,
+                                                              "y":  0,
+                                                              "w":  229,
+                                                              "h":  236
+                                                          },
+                                     "sourceSize":  {
+                                                        "w":  229,
+                                                        "h":  236
+                                                    }
+                                 },
+                   "boss_slime_king":  {
+                                           "frame":  {
+                                                         "x":  1034,
+                                                         "y":  273,
+                                                         "w":  236,
+                                                         "h":  222
+                                                     },
+                                           "rotated":  false,
+                                           "trimmed":  false,
+                                           "spriteSourceSize":  {
+                                                                    "x":  0,
+                                                                    "y":  0,
+                                                                    "w":  236,
+                                                                    "h":  222
+                                                                },
+                                           "sourceSize":  {
+                                                              "w":  236,
+                                                              "h":  222
+                                                          }
+                                       },
+                   "boss_goblin_chief":  {
+                                             "frame":  {
+                                                           "x":  1290,
+                                                           "y":  283,
+                                                           "w":  236,
+                                                           "h":  201
+                                                       },
+                                             "rotated":  false,
+                                             "trimmed":  false,
+                                             "spriteSourceSize":  {
+                                                                      "x":  0,
+                                                                      "y":  0,
+                                                                      "w":  236,
+                                                                      "h":  201
+                                                                  },
+                                             "sourceSize":  {
+                                                                "w":  236,
+                                                                "h":  201
+                                                            }
+                                         },
+                   "boss_bone_king":  {
+                                          "frame":  {
+                                                        "x":  10,
+                                                        "y":  529,
+                                                        "w":  236,
+                                                        "h":  221
+                                                    },
+                                          "rotated":  false,
+                                          "trimmed":  false,
+                                          "spriteSourceSize":  {
+                                                                   "x":  0,
+                                                                   "y":  0,
+                                                                   "w":  236,
+                                                                   "h":  221
+                                                               },
+                                          "sourceSize":  {
+                                                             "w":  236,
+                                                             "h":  221
+                                                         }
+                                      },
+                   "boss_orc_warlord":  {
+                                            "frame":  {
+                                                          "x":  266,
+                                                          "y":  535,
+                                                          "w":  236,
+                                                          "h":  209
+                                                      },
+                                            "rotated":  false,
+                                            "trimmed":  false,
+                                            "spriteSourceSize":  {
+                                                                     "x":  0,
+                                                                     "y":  0,
+                                                                     "w":  236,
+                                                                     "h":  209
+                                                                 },
+                                            "sourceSize":  {
+                                                               "w":  236,
+                                                               "h":  209
+                                                           }
+                                        },
+                   "boss_troll_ancient":  {
+                                              "frame":  {
+                                                            "x":  522,
+                                                            "y":  532,
+                                                            "w":  236,
+                                                            "h":  216
+                                                        },
+                                              "rotated":  false,
+                                              "trimmed":  false,
+                                              "spriteSourceSize":  {
+                                                                       "x":  0,
+                                                                       "y":  0,
+                                                                       "w":  236,
+                                                                       "h":  216
+                                                                   },
+                                              "sourceSize":  {
+                                                                 "w":  236,
+                                                                 "h":  216
+                                                             }
+                                          },
+                   "boss_fire_dragon":  {
+                                            "frame":  {
+                                                          "x":  778,
+                                                          "y":  526,
+                                                          "w":  236,
+                                                          "h":  228
+                                                      },
+                                            "rotated":  false,
+                                            "trimmed":  false,
+                                            "spriteSourceSize":  {
+                                                                     "x":  0,
+                                                                     "y":  0,
+                                                                     "w":  236,
+                                                                     "h":  228
+                                                                 },
+                                            "sourceSize":  {
+                                                               "w":  236,
+                                                               "h":  228
+                                                           }
+                                        },
+                   "boss_demon_lord":  {
+                                           "frame":  {
+                                                         "x":  1034,
+                                                         "y":  522,
+                                                         "w":  235,
+                                                         "h":  236
+                                                     },
+                                           "rotated":  false,
+                                           "trimmed":  false,
+                                           "spriteSourceSize":  {
+                                                                    "x":  0,
+                                                                    "y":  0,
+                                                                    "w":  235,
+                                                                    "h":  236
+                                                                },
+                                           "sourceSize":  {
+                                                              "w":  235,
+                                                              "h":  236
+                                                          }
+                                       },
+                   "boss_lich_king":  {
+                                          "frame":  {
+                                                        "x":  1290,
+                                                        "y":  524,
+                                                        "w":  236,
+                                                        "h":  232
+                                                    },
+                                          "rotated":  false,
+                                          "trimmed":  false,
+                                          "spriteSourceSize":  {
+                                                                   "x":  0,
+                                                                   "y":  0,
+                                                                   "w":  236,
+                                                                   "h":  232
+                                                               },
+                                          "sourceSize":  {
+                                                             "w":  236,
+                                                             "h":  232
+                                                         }
+                                      },
+                   "boss_dragon_ancient":  {
+                                               "frame":  {
+                                                             "x":  10,
+                                                             "y":  784,
+                                                             "w":  236,
+                                                             "h":  223
+                                                         },
+                                               "rotated":  false,
+                                               "trimmed":  false,
+                                               "spriteSourceSize":  {
+                                                                        "x":  0,
+                                                                        "y":  0,
+                                                                        "w":  236,
+                                                                        "h":  223
+                                                                    },
+                                               "sourceSize":  {
+                                                                  "w":  236,
+                                                                  "h":  223
+                                                              }
+                                           },
+                   "boss_chaos_lord":  {
+                                           "frame":  {
+                                                         "x":  266,
+                                                         "y":  782,
+                                                         "w":  236,
+                                                         "h":  228
+                                                     },
+                                           "rotated":  false,
+                                           "trimmed":  false,
+                                           "spriteSourceSize":  {
+                                                                    "x":  0,
+                                                                    "y":  0,
+                                                                    "w":  236,
+                                                                    "h":  228
+                                                                },
+                                           "sourceSize":  {
+                                                              "w":  236,
+                                                              "h":  228
+                                                          }
+                                       },
+                   "boss_forest_guardian":  {
+                                                "frame":  {
+                                                              "x":  536,
+                                                              "y":  778,
+                                                              "w":  208,
+                                                              "h":  236
+                                                          },
+                                                "rotated":  false,
+                                                "trimmed":  false,
+                                                "spriteSourceSize":  {
+                                                                         "x":  0,
+                                                                         "y":  0,
+                                                                         "w":  208,
+                                                                         "h":  236
+                                                                     },
+                                                "sourceSize":  {
+                                                                   "w":  208,
+                                                                   "h":  236
+                                                               }
+                                            },
+                   "boss_undead_king":  {
+                                            "frame":  {
+                                                          "x":  787,
+                                                          "y":  778,
+                                                          "w":  218,
+                                                          "h":  236
+                                                      },
+                                            "rotated":  false,
+                                            "trimmed":  false,
+                                            "spriteSourceSize":  {
+                                                                     "x":  0,
+                                                                     "y":  0,
+                                                                     "w":  218,
+                                                                     "h":  236
+                                                                 },
+                                            "sourceSize":  {
+                                                               "w":  218,
+                                                               "h":  236
+                                                           }
+                                        },
+                   "boss_fire_titan":  {
+                                           "frame":  {
+                                                         "x":  1034,
+                                                         "y":  778,
+                                                         "w":  236,
+                                                         "h":  235
+                                                     },
+                                           "rotated":  false,
+                                           "trimmed":  false,
+                                           "spriteSourceSize":  {
+                                                                    "x":  0,
+                                                                    "y":  0,
+                                                                    "w":  236,
+                                                                    "h":  235
+                                                                },
+                                           "sourceSize":  {
+                                                              "w":  236,
+                                                              "h":  235
+                                                          }
+                                       },
+                   "boss_dark_archangel":  {
+                                               "frame":  {
+                                                             "x":  1290,
+                                                             "y":  783,
+                                                             "w":  236,
+                                                             "h":  225
+                                                         },
+                                               "rotated":  false,
+                                               "trimmed":  false,
+                                               "spriteSourceSize":  {
+                                                                        "x":  0,
+                                                                        "y":  0,
+                                                                        "w":  236,
+                                                                        "h":  225
+                                                                    },
+                                               "sourceSize":  {
+                                                                  "w":  236,
+                                                                  "h":  225
+                                                              }
+                                           }
+               },
+    "meta":  {
+                 "image":  "arena-enemies.png",
+                 "format":  "RGBA8888",
+                 "size":  {
+                              "w":  1536,
+                              "h":  1024
+                          },
+                 "scale":  "1"
+             }
+}

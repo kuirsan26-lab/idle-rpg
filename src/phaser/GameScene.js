@@ -3,6 +3,7 @@
  * Логика вынесена в миксины: SceneBackground, SceneEntities, SceneFX
  */
 import Phaser from 'phaser';
+import { ZONES } from '../data/zones.js';
 import { installBackground } from './scene/SceneBackground.js';
 import { installEntities }   from './scene/SceneEntities.js';
 import { installFX }         from './scene/SceneFX.js';
@@ -18,20 +19,18 @@ export class GameScene extends Phaser.Scene {
 
   preload() {
     this.load.atlas('sprites', '/sprites/atlas.png', '/sprites/atlas.json');
-    for (const key of ['bg_01_10','bg_11_20','bg_21_30','bg_31_40','bg_41_50',
-                       'bg_51_60','bg_61_70','bg_71_80','bg_81_90','bg_91_100']) {
-      this.load.image(key, `/backgrounds/${key}.jpg`);
-    }
-    for (const key of ['ground_01_10','ground_11_20','ground_21_30','ground_31_40','ground_41_50',
-                       'ground_51_60','ground_61_70','ground_71_80','ground_81_90','ground_91_100']) {
-      this.load.image(key, `/backgrounds/${key}.png`);
+    this.load.atlas('arena_enemies', '/sprites/arena-enemies.png', '/sprites/arena-enemies.json');
+    for (const { bgKey } of ZONES) {
+      this.load.image(bgKey, `/backgrounds/${bgKey}.jpg`);
     }
     // Анимированные пиксель-спрайты героев (отдельно от мобового атласа).
     // Отсутствующие файлы дают loaderror, но не крашат — подхват через textures.exists в create().
     for (const branch of HERO_BRANCHES) {
-      this.load.spritesheet(`hero_anim_${branch}`, `/sprites/heroes/hero_${branch}.png`,
-        { frameWidth: 96, frameHeight: 96 });
-      this.load.json(`hero_json_${branch}`, `/sprites/heroes/hero_${branch}.json`);
+      const sheet = branch === 'novice' ? 'hero_novice_arena' : `hero_${branch}`;
+      const frameSize = branch === 'novice' ? 128 : 96;
+      this.load.spritesheet(`hero_anim_${branch}`, `/sprites/heroes/${sheet}.png`,
+        { frameWidth: frameSize, frameHeight: frameSize });
+      this.load.json(`hero_json_${branch}`, `/sprites/heroes/${sheet}.json`);
     }
   }
 
@@ -48,7 +47,9 @@ export class GameScene extends Phaser.Scene {
     this._cachedMaxHp = this.gameState.getStats().maxHp;
 
     this._createBackground();
-    this._createArena();
+    if (this.textures.exists('arena_enemies')) {
+      this.textures.get('arena_enemies').setFilter(Phaser.Textures.FilterMode.NEAREST);
+    }
 
     // Регистрация анимаций героев ДО создания игрока (fallback при отсутствии ассета).
     for (const branch of HERO_BRANCHES) {
@@ -77,7 +78,11 @@ export class GameScene extends Phaser.Scene {
     this.gameState.on('player:classChanged', () => this._updatePlayerVisual());
     this.gameState.on('player:statsChanged', () => { this._cachedMaxHp = this.gameState.getStats().maxHp; });
     this.gameState.on('player:hpChanged',    () => this._updatePlayerHpBar());
-    this.gameState.on('combat:waveStarted',  (d) => { this._showWaveBanner(d); this._updateBackground(d.wave); });
+    this.gameState.on('zone:entered', () => this._updateBackground());
+    this.gameState.on('combat:waveStarted', (d) => {
+      if (d.isBoss) this._showWaveBanner(d);
+      this._updateBackground();
+    });
     this.gameState.on('player:levelUp',      () => this._showLevelUpFX());
   }
 

@@ -1,78 +1,68 @@
-/**
- * BattleInfoPanel — левая панель с инфо о текущей волне и врагах.
- * Элементы: #battle-info-panel (HTML в index.html)
- */
+import { ITEM_TYPE_ICON, RARITY_COLOR, RARITY_LABEL } from '../data/items.js';
+
+const compact = new Intl.NumberFormat('ru', { notation: 'compact', maximumFractionDigits: 1 });
+
 export class BattleInfoPanel {
-  constructor(state, combat) {
-    this._state = state;
-    this._combat = combat;
-    this._zoneEl     = document.getElementById('bip-zone-name');
-    this._waveEl     = document.getElementById('bip-wave-text');
-    this._progressEl = document.getElementById('bip-wave-progress');
-    this._enemyListEl = document.getElementById('bip-enemy-list');
-    this._killCountEl = document.getElementById('bip-kill-count');
-    this._kills = 0;
+  constructor(state) {
+    this.state = state;
+    this.zone = document.getElementById('arena-zone-name');
+    this.timer = document.querySelector('#arena-timer > span');
+    this.gold = document.getElementById('loot-gold');
+    this.kills = document.getElementById('loot-kills');
+    this.items = document.getElementById('loot-items');
 
-    // Обновляем при изменении волны/зоны
-    state.on('combat:waveStarted', () => this._updateWave());
-    state.on('player:statsChanged', () => this._updateWave());
+    state.on('combat:waveStarted', () => this.updateZone());
+    state.on('zone:entered', () => this.updateZone());
+    state.on('player:goldChanged', () => this.updateCounters());
+    state.on('combat:killCountChanged', () => this.updateCounters());
+    state.on('player:inventoryChanged', () => this.updateLoot());
+    state.on('player:prestige', () => {
+      this.updateCounters();
+      this.updateLoot();
+    });
 
-    this._updateWave();
+    this.updateZone();
+    this.updateCounters();
+    this.updateLoot();
+    this.updateTime();
+    setInterval(() => this.updateTime(), 1000);
   }
 
-  _updateWave() {
-    const state = this._state;
-    const zone = state.getCurrentZone?.();
-    if (this._zoneEl) {
-      this._zoneEl.textContent = zone ? zone.name : '—';
-    }
-    const zoneWave  = state.zoneWave ?? state.currentWave ?? 1;
-    const totalWaves = zone?.waves ?? 20;
-    const isBoss = zoneWave > totalWaves;
-    if (this._waveEl) {
-      this._waveEl.textContent = isBoss ? 'БОСС' : `${zoneWave} / ${totalWaves}`;
-    }
-    const pct = isBoss ? 100 : Math.min(100, (zoneWave / totalWaves) * 100);
-    if (this._progressEl) this._progressEl.style.width = pct + '%';
+  updateZone() {
+    this.zone.textContent = this.state.getCurrentZone()?.name ?? '—';
   }
 
-  updateEnemies(mobs) {
-    if (!this._enemyListEl) return;
-    this._enemyListEl.innerHTML = '';
-    const alive = (mobs || []).filter(m => m.hp > 0);
-    if (alive.length === 0) {
-      this._enemyListEl.innerHTML = '<div class="bip-enemy-item" style="color:#2a2a2a;font-style:italic;">—</div>';
+  updateTime() {
+    const seconds = Math.floor(this.state.playTime);
+    this.timer.textContent = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+      .map(value => String(value).padStart(2, '0')).join(':');
+  }
+
+  updateCounters() {
+    this.gold.textContent = compact.format(this.state.totalGold);
+    this.kills.textContent = compact.format(this.state.totalKills);
+  }
+
+  updateLoot() {
+    const recent = this.state.inventory.slice(-8).reverse();
+    if (!recent.length) {
+      const empty = document.createElement('p');
+      empty.className = 'loot-empty';
+      empty.textContent = 'В инвентаре пока пусто';
+      this.items.replaceChildren(empty);
       return;
     }
-    alive.slice(0, 6).forEach(mob => {
-      const maxHp = mob.data?.maxHp ?? mob.maxHp ?? 1;
-      const hp    = mob.hp ?? 0;
-      const pct   = Math.max(0, Math.min(100, (hp / maxHp) * 100));
-      const name  = mob.data?.name ?? mob.name ?? 'Враг';
-      const item = document.createElement('div');
-      item.className = 'bip-enemy-item';
-      item.innerHTML = `
-        <div class="bip-enemy-name">${name}</div>
-        <div class="bip-enemy-hp-track"><div class="bip-enemy-hp-fill" style="width:${pct}%"></div></div>
-      `;
-      this._enemyListEl.appendChild(item);
-    });
-  }
 
-  addKill() {
-    this._kills++;
-    if (this._killCountEl) {
-      this._killCountEl.textContent = this._kills;
-      this._killCountEl.style.visibility = 'visible';
-    }
-  }
-
-  resetKills() {
-    this._kills = 0;
-    if (this._killCountEl) {
-      this._killCountEl.textContent = '0';
-      this._killCountEl.style.visibility = 'hidden';
-    }
-    this._updateWave();
+    this.items.replaceChildren(...recent.map(item => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'loot-item';
+      button.title = `${item.name} · ${RARITY_LABEL[item.rarity] ?? 'Предмет'}`;
+      button.setAttribute('aria-label', `${button.title}. Открыть экран героя`);
+      button.style.setProperty('--rarity-color', RARITY_COLOR[item.rarity] ?? RARITY_COLOR.common);
+      button.textContent = ITEM_TYPE_ICON[item.type] ?? '🎒';
+      button.addEventListener('click', () => window.game.openHero());
+      return button;
+    }));
   }
 }

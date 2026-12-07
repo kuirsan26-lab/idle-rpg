@@ -26,7 +26,7 @@ export class MobileNav {
     bar.innerHTML = `
       <button class="mtab" data-action="stats"><span class="mtab-icon">📊</span>Статы</button>
       <button class="mtab" data-action="classes"><span class="mtab-icon">🌿</span>Классы</button>
-      <button class="mtab" data-action="inventory"><span class="mtab-icon">🎒</span>Инвент.</button>
+      <button class="mtab" data-action="inventory"><span class="mtab-icon">🛡</span>Герой</button>
       <button class="mtab" data-action="achievements"><span class="mtab-icon">🏆</span>Ачивки</button>
       <button class="mtab" data-action="settings"><span class="mtab-icon">⚙️</span>Ещё</button>
     `;
@@ -49,7 +49,7 @@ export class MobileNav {
       const g = window.game;
       if (!g) return;
       if      (action === 'classes')      g.openClassGraph   && g.openClassGraph();
-      else if (action === 'inventory')    g.openInventory    && g.openInventory();
+      else if (action === 'inventory')    g.openHero         && g.openHero();
       else if (action === 'achievements') g.openAchievements && g.openAchievements();
       else if (action === 'settings')     g.openSettings     && g.openSettings();
     });

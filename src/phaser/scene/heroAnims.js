@@ -2,9 +2,8 @@
  * Данные раскадровки анимаций героев + регистрация Phaser-анимаций.
  * Изолирует конфиг анимаций от логики сцены.
  *
- * Спрайтшиты: public/sprites/heroes/hero_<branch>.png (сетка 96×96, один ряд)
- * Раскадровка: hero_<branch>.json — { frameSize, states: { <state>: {start,count,frameRate} } }
- * (генерируются scripts/import_pixellab_hero.py из вывода Pixellab)
+ * Спрайтшиты и раскадровки лежат в public/sprites/heroes/.
+ * Формат JSON — { frameSize, states: { <state>: {start,count,frameRate} } }.
  */
 import Phaser from 'phaser';
 

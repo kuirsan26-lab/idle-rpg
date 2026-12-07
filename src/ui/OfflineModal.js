@@ -41,7 +41,11 @@ export class OfflineModal {
     const lvlDelta  = s.levelAfter - s.levelBefore;
 
     const rows = [];
-    rows.push(row('🌊', 'Волна', `${s.waveBefore} → ${s.waveAfter}`, waveDelta > 0 ? `+${waveDelta}` : ''));
+    rows.push(row('🌊', 'Общая волна', `${s.waveBefore} → ${s.waveAfter}`, waveDelta > 0 ? `+${waveDelta}` : ''));
+    if (s.zoneName) {
+      const zoneWave = s.zoneWave > s.zoneWaves ? 'босс' : `волна ${s.zoneWave}/${s.zoneWaves}`;
+      rows.push(row('📍', 'Продолжение', `${s.zoneName} · ${zoneWave}`, ''));
+    }
     if (lvlDelta > 0)
       rows.push(row('⭐', 'Уровень', `${s.levelBefore} → ${s.levelAfter}`, `+${lvlDelta}`));
     if (s.kills > 0) rows.push(row('💀', 'Убийств', `~${fmtNum(s.kills)}`, ''));

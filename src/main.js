@@ -77,7 +77,7 @@ const offlineModal      = new OfflineModal();
 const zoneMap           = new ZoneMap(state);
 const runSummary        = new RunSummary();
 const shadowMirror      = new ShadowMirror(state);
-const battleInfoPanel   = new BattleInfoPanel(state, combat);
+new BattleInfoPanel(state);
 
 // restartCombat — перезапуск боя после конца рана
 window.game.restartCombat = () => {
@@ -123,17 +123,6 @@ combat.register({
   onPlayerAttack:  (d) => battleStrip.onPlayerAttack(d),
   onWaveRollback:  (d) => battleStrip.onWaveRollback(d),
 });
-
-// Пробрасываем combat в battleInfoPanel
-combat.register({
-  onWaveSpawn: ({ mobs }) => { battleInfoPanel.resetKills(); battleInfoPanel.updateEnemies(mobs); },
-  onMobDeath:  ()         => battleInfoPanel.addKill(),
-});
-
-// Обновление HP врагов в реальном времени
-setInterval(() => {
-  if (combat.mobs) battleInfoPanel.updateEnemies(combat.mobs);
-}, 500);
 
 // ── 5. Главное меню → старт боя ───────────────────────────────────────────────
 const tutorial = new Tutorial(state);

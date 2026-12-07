@@ -10,7 +10,7 @@ export class Tutorial {
     this._step  = 0;
     this._steps = [
       { text: 'Твой герой сражается автоматически. Просто наблюдай!', target: '#game-container' },
-      { text: 'Зарабатывай золото 🪙 и трать его на прокачку справа', target: '#stats-panel' },
+      { text: 'Зарабатывай золото 🪙 и трать его на улучшения героя', target: '#stats-panel', mobileTarget: '[data-action="stats"]' },
       { text: 'Скилл готов — нажми для активации!', target: '#skill-btn' },
       { text: 'Победи босса зоны → получи Души 💜 → прокачай Зеркало Теней', target: '#hud' },
     ];
@@ -69,7 +69,8 @@ export class Tutorial {
       return;
     }
     const step   = this._steps[i];
-    const target = document.querySelector(step.target);
+    const selector = step.mobileTarget && matchMedia('(max-width: 820px)').matches ? step.mobileTarget : step.target;
+    const target = document.querySelector(selector);
 
     // Текст подсказки
     const stepNum = `<span style="font-size:10px;color:#8b0000;letter-spacing:2px;display:block;margin-bottom:4px;">ШАГ ${i + 1} / ${this._steps.length}</span>`;

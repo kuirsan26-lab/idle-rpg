@@ -6,10 +6,14 @@ import { BRANCH_HEX } from '../../data/classes.js';
 import { FLAG_ICONS } from '../../data/mobs.js';
 import { heroAnimKey } from './heroAnims.js';
 
-const SCENE_H  = 480;
-const PLAYER_X = 100;
-const GROUND_Y = 310;
-const PLAYER_Y = GROUND_Y - 5;
+export const PLAYER_X = 157;
+export const PLAYER_Y = 350;
+
+const MOB_HEIGHT = {
+  slime: 52, goblin: 84, skeleton: 99, orc: 112, troll: 127,
+  dragonling: 79, demon: 110, lich: 109, dragon: 123, archdemon: 128,
+};
+const MOB_FEET_Y = 24;
 
 const MOB_SPRITES = {
   slime: 'mob_slime', goblin: 'mob_goblin', skeleton: 'mob_skeleton',
@@ -20,6 +24,8 @@ const MOB_SPRITES = {
   boss_troll_ancient:  'mob_boss_troll_ancient', boss_fire_dragon: 'mob_boss_fire_dragon',
   boss_demon_lord:     'mob_boss_demon_lord',  boss_lich_king:    'mob_boss_lich_king',
   boss_dragon_ancient: 'mob_boss_dragon_ancient', boss_chaos_lord: 'mob_boss_chaos_lord',
+  boss_forest_guardian: 'mob_boss_goblin_chief', boss_undead_king: 'mob_boss_bone_king',
+  boss_fire_titan: 'mob_boss_fire_dragon', boss_dark_archangel: 'mob_boss_lich_king',
 };
 
 const BRANCH_PREFIXES = [
@@ -66,10 +72,16 @@ export function installEntities(proto) {
 
   proto._buildPlayerSprite = function() {
     const branch = this._getBranch();
-    // 1) Анимированный пиксель-герой (Pixellab spritesheet) — приоритет.
+    // 1) Анимированный пиксель-герой — приоритет.
     if (this._hasHeroAnim(branch)) {
       const spr = this.add.sprite(0, 0, `hero_anim_${branch}`);
-      spr.setOrigin(0.5, 1).setY(24).setScale(110 / spr.height);
+      const isNovice = branch === 'novice';
+      spr.setOrigin(0.5, isNovice ? 0.875 : 1).setY(24).setScale((isNovice ? 150 : 110) / spr.height);
+      spr.on('animationcomplete', ({ key }) => {
+        if (key === heroAnimKey(branch, 'attack') || key === heroAnimKey(branch, 'hit')) {
+          spr.play(heroAnimKey(branch, 'idle'));
+        }
+      });
       spr.play(heroAnimKey(branch, 'idle'));
       return spr;
     }
@@ -176,19 +188,21 @@ export function installEntities(proto) {
   // ── Мобы ─────────────────────────────────────────────────────────────────────
 
   proto._createMobVisual = function(mob, index, total) {
-    const spacing = Math.min(80, (SCENE_H - 120) / Math.max(total, 1));
-    const offsetY = (index - (total - 1) / 2) * spacing * 0.55;
-    const startX  = 700;  // за правым краем сцены
-    const targetX = 520 - (index % 3) * 35;
-    const y       = PLAYER_Y + offsetY;
+    const rows = Math.min(3, total);
+    const row = index % rows;
+    const column = Math.floor(index / rows);
+    const targetX = mob.data.isBoss ? 433 : 440 + column * 44 - row * 22;
+    const y = PLAYER_Y + (row - (rows - 1) / 2) * 31;
 
-    const container = this.add.container(startX, y).setDepth(3);
-    const shadow    = this.add.ellipse(0, 26, 40, 9, 0x000000, 0.4);
     const body      = this._createMobBody(mob.data);
+    const container = this.add.container(750, y).setDepth(3 + row * 0.1);
+    const shadowWidth = body.displayWidth ? Math.max(28, body.displayWidth * 0.56) : 40;
+    const shadow    = this.add.ellipse(0, MOB_FEET_Y + 2, shadowWidth, mob.data.isBoss ? 11 : 8, 0x000000, 0.46);
 
-    const hpBg = this.add.rectangle(0, -44, 50, 6, 0x111111);
+    const labelY = MOB_FEET_Y - (body.displayHeight || 60) - 19;
+    const hpBg = this.add.rectangle(0, labelY + 12, 50, 6, 0x111111);
     hpBg.setStrokeStyle(1, 0x222222);
-    const hpFill = this.add.rectangle(-25, -44, 50, 6,
+    const hpFill = this.add.rectangle(-25, labelY + 12, 50, 6,
       mob.data.isBoss ? 0xff5500 : 0xdd2222);
     hpFill.setOrigin(0, 0.5);
 
@@ -197,7 +211,7 @@ export function installEntities(proto) {
       ? { fontSize: '11px', fill: '#ffaa44', stroke: '#000', strokeThickness: 2, fontStyle: 'bold' }
       : { fontSize: '10px', fill: '#cc8866', stroke: '#000', strokeThickness: 2 };
     const label    = flagStr ? `${mob.data.name} ${flagStr}` : mob.data.name;
-    const nameText = this.add.text(0, -56, label, { fontFamily: 'Segoe UI', ...nameStyle })
+    const nameText = this.add.text(0, labelY, label, { fontFamily: 'Segoe UI', ...nameStyle })
       .setOrigin(0.5);
 
     container.add([shadow, body, hpBg, hpFill, nameText]);
@@ -213,10 +227,17 @@ export function installEntities(proto) {
   };
 
   proto._createMobBody = function(data) {
+    const atlas = 'arena_enemies';
+    if (this.textures.exists(atlas) && this.textures.get(atlas).has(data.id)) {
+      const sprite = this.add.image(0, MOB_FEET_Y, atlas, data.id).setOrigin(0.5, 1);
+      const height = data.isBoss ? 169 : (MOB_HEIGHT[data.id] ?? 105);
+      const widthLimit = data.isBoss ? 220 : 154;
+      return sprite.setScale(Math.min(height / sprite.height, widthLimit / sprite.width));
+    }
     const key = MOB_SPRITES[data.id];
     if (key && this._hasSprite(key)) {
       const sprite = this.add.image(0, 0, 'sprites', key);
-      sprite.setScale(105 / sprite.height).setOrigin(0.5, 1).setY(24);
+      sprite.setScale((data.isBoss ? 150 : 105) / sprite.height).setOrigin(0.5, 1).setY(MOB_FEET_Y);
       return sprite;
     }
     const gfx = this.add.graphics();

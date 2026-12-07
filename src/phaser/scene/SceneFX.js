@@ -3,10 +3,8 @@
  * Устанавливается на GameScene.prototype
  */
 import { heroAnimKey } from './heroAnims.js';
+import { PLAYER_X, PLAYER_Y } from './SceneEntities.js';
 
-const PLAYER_X = 100;
-const GROUND_Y = 310;
-const PLAYER_Y = GROUND_Y - 5;
 const SCENE_W  = 620;
 const SCENE_H  = 480;
 
@@ -36,8 +34,7 @@ export function installFX(proto) {
   // ── Анимации героя ───────────────────────────────────────────────────────────
 
   /**
-   * Проиграть состояние анимированного героя. Для one-shot (attack/hit)
-   * автоматически возвращает в idle по завершении. death — замирает.
+   * Проиграть состояние анимированного героя.
    * Молча выходит, если body не анимированный Sprite (fallback-отрисовка).
    */
   proto._playHeroAnim = function(state) {
@@ -47,11 +44,6 @@ export function installFX(proto) {
     const key    = heroAnimKey(branch, state);
     if (!this.anims.exists(key)) return false;
     body.play(key, true);
-    if (state !== 'idle' && state !== 'death') {
-      body.once('animationcomplete', () => {
-        if (body.active) body.play(heroAnimKey(branch, 'idle'), true);
-      });
-    }
     return true;
   };
 
@@ -107,7 +99,14 @@ export function installFX(proto) {
     this._deathTween(v.container, () => this.mobVisuals.delete(mob.id));
   };
 
-  proto._onPlayerHit = function({ damage, dodged }) {
+  proto._onPlayerHit = function({ mob, damage, dodged }) {
+    const attacker = this.mobVisuals.get(mob?.id);
+    if (attacker && !attacker.lunge?.isPlaying()) {
+      attacker.lunge = this.tweens.add({
+        targets: attacker.body, x: mob.data.isBoss ? -20 : -12,
+        duration: 105, yoyo: true, ease: 'Quad.easeOut',
+      });
+    }
     if (dodged) {
       this._spawnDmgText(PLAYER_X, PLAYER_Y - 60, 'MISS', '#888888', '14px');
       return;
@@ -150,7 +149,7 @@ export function installFX(proto) {
     this.deathOverlay.setAlpha(0.55).setDepth(20);
     this.deathText.setAlpha(1);
     this.respawnText.setAlpha(1);
-    this.playerContainer.setAlpha(0.35);
+    this.playerContainer.setAlpha(played ? 0.85 : 0.35);
     // Крутим контейнер «падением» только для fallback-отрисовки; у анимированного
     // героя death-спрайтшит уже показывает падение — иначе двойной наклон.
     if (!played) {

@@ -101,18 +101,21 @@ export class StatsPanel {
 
   _renderUpgrades() {
     const container = document.getElementById('upgrades-scroll');
-    container.innerHTML = UPGRADES_LIST.map(upg => `
-      <div class="upgrade-item" id="upg-${upg.id}">
+    container.innerHTML = UPGRADES_LIST.map(upg => {
+      const [icon, ...name] = upg.name.split(' ');
+      return `
+      <div class="upgrade-item" id="upg-${upg.id}" title="${upg.desc}">
         <div class="upg-info">
-          <div class="upg-name">${upg.name}</div>
-          <div class="upg-desc">${upg.desc}</div>
-          <div class="upg-level">Уровень: <span id="upg-lvl-${upg.id}">0</span></div>
+          <span class="upg-icon" aria-hidden="true">${icon}</span>
+          <div class="upg-name">${name.join(' ')}</div>
+          <div class="upg-level">Ур. <span id="upg-lvl-${upg.id}">0</span></div>
         </div>
-        <button class="upg-buy-btn" id="upg-btn-${upg.id}" data-id="${upg.id}">
+        <button class="upg-buy-btn" id="upg-btn-${upg.id}" data-id="${upg.id}" aria-label="Улучшить: ${name.join(' ')}" title="${upg.desc}">
           💰<span id="upg-cost-${upg.id}" style="color:var(--color-gold)">...</span>
         </button>
       </div>
-    `).join('');
+    `;
+    }).join('');
 
     // Вешаем обработчики
     container.querySelectorAll('.upg-buy-btn').forEach(btn => {

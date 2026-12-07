@@ -12,7 +12,7 @@ export const ZONES = [
     waves: 20,
     mobPool: ['goblin', 'slime', 'skeleton'],
     bossId: 'boss_forest_guardian',
-    bgKey: 'bg_01_10',
+    bgKey: 'arena_forest',
     unlocked: true,
   },
   {
@@ -23,7 +23,7 @@ export const ZONES = [
     waves: 20,
     mobPool: ['skeleton', 'orc', 'demon'],
     bossId: 'boss_undead_king',
-    bgKey: 'bg_11_20',
+    bgKey: 'arena_catacombs',
     unlocked: false,
   },
   {
@@ -34,7 +34,7 @@ export const ZONES = [
     waves: 20,
     mobPool: ['troll', 'dragonling', 'demon'],
     bossId: 'boss_fire_titan',
-    bgKey: 'bg_21_30',
+    bgKey: 'arena_volcano',
     unlocked: false,
   },
   {
@@ -45,7 +45,7 @@ export const ZONES = [
     waves: 20,
     mobPool: ['dragonling', 'dragon', 'lich'],
     bossId: 'boss_dark_archangel',
-    bgKey: 'bg_31_40',
+    bgKey: 'arena_skyfort',
     unlocked: false,
   },
   {
@@ -56,7 +56,7 @@ export const ZONES = [
     waves: 20,
     mobPool: ['lich', 'dragon', 'archdemon'],
     bossId: 'boss_chaos_lord',
-    bgKey: 'bg_41_50',
+    bgKey: 'arena_abyss',
     unlocked: false,
   },
 ];

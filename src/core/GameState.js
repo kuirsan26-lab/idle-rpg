@@ -723,6 +723,29 @@ export class GameState extends EventBus {
     return ZONES_MAP.get(this.currentZoneId);
   }
 
+  advanceWave() {
+    const zone = this.getCurrentZone();
+    const zoneWave = this.zoneWave;
+    const wave = this.globalWave;
+    const isBossWave = zoneWave > zone.waves;
+
+    if (isBossWave) {
+      this.completeZone(zone.id);
+      const nextZoneId = ZONE_IDS[ZONE_IDS.indexOf(zone.id) + 1];
+      if (nextZoneId) this.enterZone(nextZoneId);
+      else this.zoneWave = 1;
+    } else {
+      const progress = this.zonesProgress[zone.id];
+      progress.wavesCleared = Math.max(progress.wavesCleared, zoneWave);
+      this.zoneWave++;
+    }
+
+    this.globalWave++;
+    this.currentWave = this.globalWave;
+    this.maxWaveReached = Math.max(this.maxWaveReached, wave);
+    return { wave, zoneWave, isBossWave };
+  }
+
   /**
    * Войти в зону (только если разблокирована).
    * Сбрасывает zoneWave в 1.

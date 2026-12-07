@@ -4,7 +4,7 @@
  */
 
 import { CLASS_MAP } from '../data/classes.js';
-import { getMobCount, createMobData } from '../data/mobs.js';
+import { createWaveMobs } from '../data/mobs.js';
 
 const OFFLINE_CAP_SEC  = 8 * 3600; // максимум засчитываемого офлайна
 const OFFLINE_MIN_SEC  = 60;       // ниже — не показываем экран возвращения
@@ -96,8 +96,7 @@ export function installSave(proto) {
       this.discoveredClasses = new Set(rawDiscovered.filter(id => CLASS_MAP.has(id)));
       if (!this.discoveredClasses.has('novice')) this.discoveredClasses.add('novice');
       this.upgrades = { atk: 0, def: 0, hp: 0, spd: 0, crit: 0, critDmg: 0, ...data.upgrades };
-      this.currentWave    = data.currentWave ?? 1;
-      this.maxWaveReached = data.maxWaveReached ?? (data.currentWave ?? 0);
+      this.maxWaveReached = data.maxWaveReached ?? data.globalWave ?? data.currentWave ?? 0;
       this.inventory      = data.inventory ?? [];
       this.equipment      = { weapon: null, armor: null, accessory: null, ...(data.equipment ?? {}) };
       this.completedAchievements = new Set(data.completedAchievements ?? []);
@@ -110,6 +109,7 @@ export function installSave(proto) {
       this.currentZoneId = data.currentZoneId ?? 'forest';
       this.zoneWave      = data.zoneWave      ?? 1;
       this.globalWave    = data.globalWave     ?? (data.currentWave ?? 1);
+      this.currentWave   = this.globalWave;
       const defaultZones = {
         forest:    { wavesCleared: 0, bossDefeated: false, unlocked: true  },
         catacombs: { wavesCleared: 0, bossDefeated: false, unlocked: false },
@@ -140,6 +140,7 @@ export function installSave(proto) {
       const elapsed = Math.min((Date.now() - (data.timestamp ?? Date.now())) / 1000, OFFLINE_CAP_SEC);
       if (elapsed >= OFFLINE_MIN_SEC) {
         this.offlineSummary = this._simulateOffline(elapsed);
+        this.save();
       }
 
       this.currentHp = this.getStats().maxHp;
@@ -164,99 +165,94 @@ export function installSave(proto) {
     // Ожидаемый множитель от крита: E[dmg] = 1 + p*(critDmg-1)
     const critMult  = 1 + (stats.crit / 100) * (stats.critDmg / 100 - 1);
 
-    const before = { wave: this.currentWave, level: this.level };
+    const before = { wave: this.globalWave, level: this.level };
     const goldStart = this.totalGold;
     let kills = 0, drops = 0, deathsOnWave = 0;
 
     // Оценка одной волны: время зачистки + выживает ли игрок
-    const evalWave = (wave) => {
-      const count  = getMobCount(wave);
-      const isBoss = wave % 10 === 0;
+    const evalWave = (zone, zoneWave, globalWave) => {
+      const mobs = createWaveMobs(zone, zoneWave, globalWave);
       let clearTime = 0, worstAtk = 0;
-      const seeds = [];
-      for (let i = 0; i < count; i++) {
-        const isElite = !isBoss && wave % 5 === 0 && i === 0;
-        const d = createMobData(wave, isElite);
+      for (const d of mobs) {
         const perHit = Math.max(1, stats.atk - Math.round(d.def * 0.5)) * critMult;
         const effDps = Math.max(1, perHit * stats.spd);
         clearTime += (d.maxHp + (d.shieldHp || 0)) / effDps;
         worstAtk = Math.max(worstAtk, d.atk);
-        seeds.push({ isElite, isBoss });
       }
       // Входящий урон от самого опасного моба, с учётом защиты/маг.щита/уворота/вампиризма
       const incoming = Math.max(1, worstAtk - Math.round(stats.def * 0.7))
         * (1 - stats.magicShield / 100) * (1 - stats.dodge / 100);
       const netDps  = incoming - playerDps * (stats.lifesteal / 100);
       const survive = netDps <= 0 || netDps * clearTime < stats.maxHp;
-      return { count, clearTime, survive, seeds };
+      return { mobs, clearTime, survive };
     };
 
     // Засчитать награды за зачистку волны (по каждому мобу — XP/золото/дроп)
-    const grantWave = (wave, ev) => {
-      for (const s of ev.seeds) {
-        const d = createMobData(wave, s.isElite);
+    const grantWave = (wave, mobs) => {
+      for (const d of mobs) {
         this.addXp(d.xp);
         this.addGold(d.gold);
         this.totalKills++;
         if (d.isBoss) this.bossKillCount++;
         if (this.rollItemDrop(wave, d.isBoss, d.isElite)) drops++;
       }
-      kills += ev.count;
+      kills += mobs.length;
     };
 
     let budget = elapsedSec;
-    let wave   = this.currentWave;
-    let lastCleared = wave - 1;
     let hitWall = false;
     let safety  = SIM_WAVE_CAP;
 
     // ── Фаза 1: продвижение по волнам, пока выживаем и хватает времени ──
     while (budget > 0 && safety-- > 0) {
-      const ev = evalWave(wave);
+      const zone = this.getCurrentZone();
+      const ev = evalWave(zone, this.zoneWave, this.globalWave);
       if (!ev.survive) {
-        // Стена: в живой игре — серия смертей и откат. Дальше фармим последнюю взятую.
         deathsOnWave++;
-        if (deathsOnWave >= 3 || wave % 10 === 0) { hitWall = true; break; }
+        if (deathsOnWave >= 3 || this.zoneWave > zone.waves) { hitWall = true; break; }
         // мелкий штраф времени на неудачные попытки
         budget -= ev.clearTime * 0.5;
         continue;
       }
       if (budget < ev.clearTime) break; // не успеваем дочистить ещё одну
       budget -= ev.clearTime;
-      grantWave(wave, ev);
-      lastCleared = wave;
-      wave++;
+      grantWave(this.globalWave, ev.mobs);
+      this.advanceWave();
       deathsOnWave = 0;
     }
 
-    // ── Фаза 2: фарм последней взятой волны оставшимся временем ──
-    if (hitWall && budget > 0 && lastCleared >= 1) {
-      const fw = lastCleared;
-      const ev = evalWave(fw);
+    // ── Фаза 2: фарм предыдущей волны в текущей зоне ──
+    if (hitWall && budget > 0 && this.zoneWave > 1 && this.globalWave > 1) {
+      const fw = this.globalWave - 1;
+      const ev = evalWave(this.getCurrentZone(), this.zoneWave - 1, fw);
       if (ev.survive && ev.clearTime > 0) {
         const clears = Math.min(Math.floor(budget / ev.clearTime), 1_000_000);
         if (clears > 0) {
-          // Награды считаем по образцу одной волны × число зачисток (батчем, без тиков)
-          const sample = createMobData(fw, fw % 5 === 0 && fw % 10 !== 0);
-          this.addXp(sample.xp * ev.count * clears);
-          this.addGold(sample.gold * ev.count * clears);
-          this.totalKills += ev.count * clears;
-          kills += ev.count * clears;
+          this.addXp(ev.mobs.reduce((xp, mob) => xp + mob.xp, 0) * clears);
+          this.addGold(ev.mobs.reduce((gold, mob) => gold + mob.gold, 0) * clears);
+          this.totalKills += ev.mobs.length * clears;
+          this.bossKillCount += ev.mobs.filter(mob => mob.isBoss).length * clears;
+          kills += ev.mobs.length * clears;
           // Дроп — ограниченным числом бросков (инвентарь всё равно лимитирован)
-          const rolls = Math.min(ev.count * clears, 60);
-          for (let i = 0; i < rolls; i++) if (this.rollItemDrop(fw, false, false)) drops++;
+          const rolls = Math.min(ev.mobs.length * clears, 60);
+          for (let i = 0; i < rolls; i++) {
+            const mob = ev.mobs[i % ev.mobs.length];
+            if (this.rollItemDrop(fw, mob.isBoss, mob.isElite)) drops++;
+          }
         }
       }
     }
 
-    // Где игрок окажется при возвращении
-    this.currentWave = Math.max(1, wave);
-    if (lastCleared > this.maxWaveReached) this.maxWaveReached = lastCleared;
     this.checkAchievements();
+
+    const zone = this.getCurrentZone();
 
     return {
       elapsedSec,
-      waveBefore: before.wave,  waveAfter:  this.currentWave,
+      waveBefore: before.wave,  waveAfter:  this.globalWave,
+      zoneName: zone.name,
+      zoneWave: this.zoneWave,
+      zoneWaves: zone.waves,
       levelBefore: before.level, levelAfter: this.level,
       kills,
       gold: this.totalGold - goldStart,

@@ -2,9 +2,8 @@
  * Игровой цикл боя
  * Отвечает за: тики атаки, очередь мобов, волны, респолн
  */
-import { createMobData, getMobCount, createZoneBossData } from '../data/mobs.js';
+import { createWaveMobs } from '../data/mobs.js';
 import { CLASS_MAP } from '../data/classes.js';
-import { ZONE_IDS } from '../data/zones.js';
 
 const TICK_MS            = 200;   // базовый тик логики
 const RESPAWN_MS         = 3000;  // время до воскрешения
@@ -39,7 +38,6 @@ export class CombatSystem {
       this._pendingPoison = null;
       this.state.isAlive  = true;
       this.state.currentHp = this.state.getStats().maxHp;
-      this.state.zoneWave  = 1; // сброс волны внутри зоны; globalWave и zonesProgress — мета-прогресс, не трогаем
       this._emit('onRespawn', {});
       this._spawnWave();
     });
@@ -160,43 +158,12 @@ export class CombatSystem {
       this.deathsOnWave = 0;
       this.waveState = 'paused';
 
-      const zone = this.state.getCurrentZone();
-      const zoneWave = this.state.zoneWave;
-      const isBossWave = zoneWave > zone.waves;
-      const clearedGlobalWave = this.state.globalWave;
-
-      if (isBossWave) {
-        // Финальный босс зоны повержен → завершить зону, войти в следующую
-        this.state.completeZone(zone.id); // разблокирует следующую зону
-        const nextZoneId = this._getNextZoneId();
-        if (nextZoneId) {
-          this.state.enterZone(nextZoneId); // сбрасывает zoneWave = 1
-        } else {
-          // Последняя зона (Бездна) пройдена — зацикливаемся в ней с волны 1
-          this.state.zoneWave = 1;
-        }
-        this.state.globalWave++;
-        this.state.currentWave = this.state.globalWave;
-      } else {
-        // Обычная волна зоны пройдена
-        this.state.zonesProgress[zone.id].wavesCleared = Math.max(
-          this.state.zonesProgress[zone.id].wavesCleared,
-          zoneWave
-        );
-        this.state.zoneWave++;
-        this.state.globalWave++;
-        this.state.currentWave = this.state.globalWave;
-      }
+      const { wave: clearedGlobalWave, zoneWave, isBossWave } = this.state.advanceWave();
 
       // Полное лечение между волнами
       this.state.currentHp = stats.maxHp;
       this.state.emit('player:hpChanged', { hp: this.state.currentHp });
       this.state.emit('combat:waveCleared', { wave: clearedGlobalWave, zoneWave, isBoss: isBossWave });
-
-      // Обновить рекорд
-      if (clearedGlobalWave > (this.state.maxWaveReached || 0)) {
-        this.state.maxWaveReached = clearedGlobalWave;
-      }
 
       // Milestone: каждые 10 глобальных волн
       if (clearedGlobalWave % 10 === 0) {
@@ -316,7 +283,7 @@ export class CombatSystem {
           // Dodge: шанс полностью уклониться от удара
           const dodged = stats.dodge > 0 && Math.random() * 100 < stats.dodge;
           if (dodged) {
-            this._emit('onPlayerHit', { damage: 0, dodged: true });
+            this._emit('onPlayerHit', { mob, damage: 0, dodged: true });
             continue;
           }
 
@@ -326,7 +293,7 @@ export class CombatSystem {
           }
 
           const died = this.state.takeDamage(dmg);
-          this._emit('onPlayerHit', { damage: dmg, dodged: false });
+          this._emit('onPlayerHit', { mob, damage: dmg, dodged: false });
 
           // Thorns: отражаем часть урона обратно мобу
           if (stats.thorns > 0) {
@@ -460,59 +427,22 @@ export class CombatSystem {
     const globalWave = this.state.globalWave;
     const isBossWave = zoneWave > zone.waves; // волна 21 зоны = финальный босс
 
-    this.mobs = [];
-
-    if (isBossWave) {
-      // Финальный босс зоны
-      const bossData = createZoneBossData(zone.bossId, globalWave);
-      this.mobs.push({
-        id:             this.nextMobId++,
-        data:           bossData,
-        hp:             bossData.maxHp,
-        shield:         bossData.shieldHp ?? 0,
-        regenTimer:     0,
-        attackCooldown: 1000,
-        stunTicks:      0,
-        poisonTicks:    0,
-        poisonDmg:      0,
-        burnTicks:      0,
-        burnDmg:        0,
-      });
-    } else {
-      // Обычные мобы волны зоны; элитная волна каждые 5 волн внутри зоны
-      const isEliteWave = zoneWave % 5 === 0;
-      const count       = getMobCount(globalWave);
-
-      for (let i = 0; i < count; i++) {
-        const isElite = isEliteWave && i === 0;
-        const data    = createMobData(globalWave, isElite);
-        this.mobs.push({
-          id:             this.nextMobId++,
-          data,
-          hp:             data.maxHp,
-          shield:         data.shieldHp ?? 0,
-          regenTimer:     0,
-          attackCooldown: 1000 + Math.random() * 800,
-          stunTicks:      0,
-          poisonTicks:    0,
-          poisonDmg:      0,
-          burnTicks:      0,
-          burnDmg:        0,
-        });
-      }
-    }
+    this.mobs = createWaveMobs(zone, zoneWave, globalWave).map(data => ({
+      id:             this.nextMobId++,
+      data,
+      hp:             data.maxHp,
+      shield:         data.shieldHp ?? 0,
+      regenTimer:     0,
+      attackCooldown: isBossWave ? 1000 : 1000 + Math.random() * 800,
+      stunTicks:      0,
+      poisonTicks:    0,
+      poisonDmg:      0,
+      burnTicks:      0,
+      burnDmg:        0,
+    }));
 
     this._emit('onWaveSpawn', { wave: globalWave, zoneWave, mobs: this.mobs });
     this.state.emit('combat:waveStarted', { wave: globalWave, zoneWave, isBoss: isBossWave });
-  }
-
-  /** Найти следующую разблокированную зону после текущей */
-  _getNextZoneId() {
-    const currentIdx = ZONE_IDS.indexOf(this.state.currentZoneId);
-    for (let i = currentIdx + 1; i < ZONE_IDS.length; i++) {
-      if (this.state.zonesProgress[ZONE_IDS[i]]?.unlocked) return ZONE_IDS[i];
-    }
-    return null;
   }
 
   // ── Emit ─────────────────────────────────────────────────────────────────────

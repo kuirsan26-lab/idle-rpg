@@ -1,213 +1,291 @@
-/**
- * Оверлей инвентаря и снаряжения с куклой персонажа
- * Открывается через window.game.openInventory()
- */
+import { CLASS_MAP } from '../data/classes.js';
 import { RARITY_COLOR, RARITY_LABEL, ITEM_TYPE_ICON, ITEM_TYPE_LABEL, formatBonuses, SELL_VALUE } from '../data/items.js';
 
-const HERO_SPRITE = { warrior: 'hero_warrior', rogue: 'hero_rogue', archer: 'hero_archer', mage: 'hero_mage' };
+const SLOTS = ['weapon', 'armor', 'accessory'];
+const BRANCH_SPRITES = {
+  warrior: '/sprites/heroes/hero_warrior.png',
+  rogue: '/sprites/heroes/hero_rogue.png',
+  archer: '/sprites/heroes/hero_archer.png',
+  mage: '/sprites/heroes/hero_mage.png',
+};
+const number = new Intl.NumberFormat('ru', { maximumFractionDigits: 1 });
+const compact = new Intl.NumberFormat('ru', { notation: 'compact', maximumFractionDigits: 1 });
 
 export class InventoryPanel {
   constructor(state) {
     this.state = state;
+    this.dialog = document.getElementById('inventory-overlay');
+    this.doll = document.getElementById('inv-doll');
+    this.art = document.getElementById('hero-art');
+    this.grid = document.getElementById('inv-grid');
+    this.filters = document.getElementById('inv-filters');
+    this.autosell = document.getElementById('inv-autosell');
+    this.status = document.getElementById('inv-notif');
+    this.itemTemplate = document.getElementById('inv-item-template');
+    this.filter = 'all';
+    this.dragged = null;
+    this.slots = this._createSlots();
 
     this._unsubs = [
-      state.on('player:inventoryChanged',    () => this._refresh()),
-      state.on('player:prestige',            () => this._refresh()),
+      state.on('player:inventoryChanged', () => {
+        if (this.dialog.open && !this.dragged) this._renderEquipment();
+      }),
+      state.on('player:statsChanged', () => {
+        if (this.dialog.open) this._renderHero();
+      }),
+      state.on('player:prestige', () => {
+        if (this.dialog.open) this._refresh();
+      }),
       state.on('player:prestigeShopChanged', () => this._syncAutoSell()),
     ];
 
     window.game = window.game || {};
-    window.game.openInventory = () => this.open();
-
+    window.game.openHero = () => this.open();
+    window.game.openInventory = window.game.openHero;
     this._bindEvents();
   }
 
   open() {
+    if (this.dialog.open) return;
+    this.filter = 'all';
     this._refresh();
-    document.getElementById('inventory-overlay').classList.add('visible');
+    this.dialog.showModal();
   }
 
   close() {
-    document.getElementById('inventory-overlay').classList.remove('visible');
+    this.dialog.close();
   }
 
   destroy() {
-    this._unsubs.forEach(u => u());
+    this.close();
+    this._unsubs.forEach(unsubscribe => unsubscribe());
   }
 
   _bindEvents() {
     document.getElementById('inv-close-btn').addEventListener('click', () => this.close());
-
-    // Авто-продажа по редкости
-    const asWrap = document.getElementById('inv-autosell');
-    if (asWrap) {
-      asWrap.addEventListener('click', e => {
-        const btn = e.target.closest('.inv-as-btn');
-        if (!btn) return;
-        if (!this.state.isAutomationUnlocked('autoSell')) return; // 🔒 до покупки
-        this.state.automation.autoSell = btn.dataset.as;
-        this._syncAutoSell();
-      });
-    }
-
-    // Клик по слоту куклы — снять предмет
-    document.getElementById('inv-doll').addEventListener('click', e => {
-      const slot = e.target.closest('[data-slot]')?.dataset.slot;
-      if (slot && this.state.equipment[slot]) this.state.unequipItem(slot);
+    this.dialog.addEventListener('click', event => {
+      if (event.target !== this.dialog) return;
+      const { left, right, top, bottom } = this.dialog.getBoundingClientRect();
+      if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) this.close();
+    });
+    this.dialog.addEventListener('close', () => {
+      this._clearDrag();
+      clearTimeout(this._notifTimer);
+      this.status.textContent = '';
     });
 
-    // Делегирование кликов по инвентарю
-    document.getElementById('inv-grid').addEventListener('click', e => {
-      const card = e.target.closest('.inv-item');
-      if (!card) return;
-      const uid = card.dataset.uid;
-      if (e.target.classList.contains('inv-sell-btn')) {
+    this.filters.addEventListener('click', event => {
+      const type = event.target.closest('[data-filter]')?.dataset.filter;
+      if (type) this._setFilter(type);
+    });
+    this.autosell.addEventListener('click', event => {
+      const mode = event.target.closest('[data-as]')?.dataset.as;
+      if (!mode || !this.state.isAutomationUnlocked('autoSell')) return;
+      this.state.automation.autoSell = mode;
+      this._syncAutoSell();
+    });
+
+    this.grid.addEventListener('click', event => {
+      const action = event.target.closest('[data-inv-action]');
+      const uid = action?.closest('.inv-item')?.dataset.uid;
+      if (!uid) return;
+      if (action.dataset.invAction === 'equip') this._equip(uid);
+      else {
         const gold = this.state.sellItem(uid);
-        if (gold) this._showNotif(`Продано за ${gold}g`);
-      } else {
-        this.state.equipItem(uid);
+        if (gold) this._showNotif(`Продано за ${number.format(gold)} золота`);
+      }
+    });
+    this.grid.addEventListener('dragstart', event => {
+      const uid = event.target.closest('.inv-equip-btn')?.closest('.inv-item')?.dataset.uid;
+      const item = this.state.inventory.find(entry => entry.uid === uid);
+      if (!item || !event.dataTransfer) return;
+      this.dragged = item;
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('application/x-idle-rpg-item', item.uid);
+      this.slots.get(item.type)?.classList.add('is-drop-target');
+      this.doll.classList.add('is-dragging');
+    });
+    this.grid.addEventListener('dragend', () => {
+      if (!this.dragged) return;
+      this._clearDrag();
+      this._renderEquipment();
+    });
+    this.doll.addEventListener('dragover', event => {
+      if (!this._canDrop(event)) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+    });
+    this.doll.addEventListener('drop', event => {
+      if (!this.dragged) return;
+      event.preventDefault();
+      const item = this.dragged;
+      const matching = this._canDrop(event);
+      this._clearDrag();
+      if (matching) this._equip(item.uid);
+      else {
+        this._renderEquipment();
+        this._showNotif(`Подходит слот «${ITEM_TYPE_LABEL[item.type]}»`);
       }
     });
   }
 
+  _canDrop(event) {
+    const slot = event.target.closest('[data-slot]')?.dataset.slot;
+    return this.dragged && (!slot || this.dragged.type === slot);
+  }
+
+  _clearDrag() {
+    this.slots.get(this.dragged?.type)?.classList.remove('is-drop-target');
+    this.doll.classList.remove('is-dragging');
+    this.dragged = null;
+  }
+
+  _createSlots() {
+    const template = document.getElementById('hero-slot-template');
+    const container = document.getElementById('hero-equipment');
+    return new Map(SLOTS.map(type => {
+      const slot = template.content.firstElementChild.cloneNode(true);
+      slot.dataset.slot = type;
+      slot.querySelector('.hero-slot-icon').textContent = ITEM_TYPE_ICON[type];
+      slot.querySelector('.hero-slot-type').textContent = ITEM_TYPE_LABEL[type];
+      slot.addEventListener('click', () => {
+        const item = this.state.equipment[type];
+        if (!item) {
+          this._setFilter(type);
+          this.filters.querySelector('[aria-pressed="true"]').focus();
+        } else if (this.state.unequipItem(type)) {
+          this._showNotif(`Снято: ${item.name}`);
+        } else this._showNotif('Инвентарь заполнен');
+      });
+      container.append(slot);
+      return [type, slot];
+    }));
+  }
+
+  _showNotif(text) {
+    this.status.textContent = text;
+    clearTimeout(this._notifTimer);
+    this._notifTimer = setTimeout(() => { this.status.textContent = ''; }, 2500);
+  }
+
+  _equip(uid) {
+    const item = this.state.inventory.find(entry => entry.uid === uid);
+    if (item && this.state.equipItem(uid)) this._showNotif(`Надето: ${item.name}`);
+  }
+
   _refresh() {
-    this._renderDoll();
-    this._renderInventory();
+    this._renderHero();
+    this._renderEquipment();
     this._syncAutoSell();
+  }
+
+  _renderHero() {
+    const cls = CLASS_MAP.get(this.state.currentClass);
+    const { maxHp, atk, def } = this.state.getStats();
+    document.getElementById('hero-class-name').textContent = cls?.name ?? 'Новичок';
+    document.getElementById('hero-level').textContent = `Уровень ${number.format(this.state.level)}`;
+    document.getElementById('hero-max-hp').textContent = compact.format(maxHp);
+    document.getElementById('hero-attack').textContent = compact.format(atk);
+    document.getElementById('hero-defense').textContent = compact.format(def);
+    const bonuses = formatBonuses(this.state.equipBonuses);
+    const bonusLine = document.getElementById('hero-gear-bonuses');
+    bonusLine.hidden = !bonuses;
+    bonusLine.textContent = bonuses ? `От снаряжения · ${bonuses}` : '';
+
+    const branch = cls?.branch ?? 'novice';
+    if (this.art.dataset.branch === branch) return;
+    this.art.dataset.branch = branch;
+    const image = new Image();
+    image.alt = '';
+    image.draggable = false;
+    if (BRANCH_SPRITES[branch]) {
+      const frame = document.createElement('div');
+      frame.className = 'hero-sprite-frame';
+      image.src = BRANCH_SPRITES[branch];
+      frame.append(image);
+      this.art.replaceChildren(frame);
+    } else {
+      image.src = '/sprites/heroes/hero_novice_camp.jpg';
+      this.art.replaceChildren(image);
+    }
+  }
+
+  _renderEquipment() {
+    for (const [type, slot] of this.slots) {
+      const item = this.state.equipment[type];
+      const bonuses = formatBonuses(item?.bonuses ?? {});
+      const bonusLine = slot.querySelector('.hero-slot-bonus');
+      slot.classList.toggle('is-equipped', Boolean(item));
+      slot.style.setProperty('--item-color', RARITY_COLOR[item?.rarity] ?? '');
+      slot.querySelector('.hero-slot-name').textContent = item?.name ?? 'Пусто';
+      bonusLine.textContent = bonuses;
+      bonusLine.hidden = !bonuses;
+      slot.querySelector('.hero-slot-action').textContent = item ? 'Снять' : 'Выбрать';
+      slot.title = item ? [item.name, bonuses].filter(Boolean).join(' · ') : `Выбрать предмет · ${ITEM_TYPE_LABEL[type]}`;
+    }
+    this._renderInventory();
+  }
+
+  _setFilter(type) {
+    if (this.filter === type) return;
+    this.filter = type;
+    this.grid.scrollTop = 0;
+    this._renderInventory();
+  }
+
+  _renderInventory() {
+    const inventory = this.state.inventory;
+    document.getElementById('inv-count').textContent = `${inventory.length} / 20`;
+    for (const filter of this.filters.querySelectorAll('[data-filter]')) {
+      filter.setAttribute('aria-pressed', String(filter.dataset.filter === this.filter));
+    }
+    const active = this.grid.contains(document.activeElement) ? document.activeElement : null;
+    const activeUid = active?.closest('.inv-item')?.dataset.uid;
+    const items = this.filter === 'all' ? inventory : inventory.filter(item => item.type === this.filter);
+    const cards = items.map(item => this._createItem(item));
+    if (cards.length) this.grid.replaceChildren(...cards);
+    else {
+      const empty = document.createElement('p');
+      empty.className = 'inv-empty';
+      empty.textContent = this.filter === 'all' ? 'Инвентарь пуст' : 'В этой категории пока пусто';
+      this.grid.replaceChildren(empty);
+    }
+    if (activeUid) {
+      const card = cards.find(node => node.dataset.uid === activeUid);
+      const next = card?.querySelector(`[data-inv-action="${active.dataset.invAction}"]`)
+        ?? cards[0]?.querySelector('.inv-equip-btn') ?? this.filters.querySelector('[aria-pressed="true"]');
+      next.focus({ preventScroll: true });
+    }
+  }
+
+  _createItem(item) {
+    const card = this.itemTemplate.content.firstElementChild.cloneNode(true);
+    card.dataset.uid = item.uid;
+    card.style.setProperty('--item-color', RARITY_COLOR[item.rarity] ?? '');
+    card.querySelector('.inv-item-icon').textContent = ITEM_TYPE_ICON[item.type] ?? '◆';
+    card.querySelector('.inv-item-type').textContent = [ITEM_TYPE_LABEL[item.type], RARITY_LABEL[item.rarity]].filter(Boolean).join(' · ');
+    card.querySelector('.inv-item-name').textContent = item.name;
+    card.querySelector('.inv-item-bonus').textContent = formatBonuses(item.bonuses ?? {});
+    const replacing = Boolean(this.state.equipment[item.type]);
+    const action = replacing ? 'Заменить' : 'Надеть';
+    card.querySelector('.inv-equip-label').textContent = action;
+    card.querySelector('.inv-equip-btn').title = `${action}: ${item.name} · волна ${item.wave}`;
+
+    const sale = Math.round(SELL_VALUE[item.rarity] * (1 + item.wave * 0.05));
+    const sell = card.querySelector('.inv-sell-btn');
+    sell.textContent = `🪙 ${compact.format(sale)}`;
+    sell.setAttribute('aria-label', `Продать ${item.name} за ${number.format(sale)} золота`);
+    sell.title = sell.getAttribute('aria-label');
+    return card;
   }
 
   _syncAutoSell() {
     const unlocked = this.state.isAutomationUnlocked('autoSell');
     const mode = unlocked ? this.state.automation.autoSell : 'off';
-    document.querySelectorAll('.inv-as-btn').forEach(b => {
-      b.classList.toggle('active', b.dataset.as === mode);
-      b.disabled = !unlocked;
-    });
-    const wrap = document.getElementById('inv-autosell');
-    if (wrap) {
-      wrap.style.opacity = unlocked ? '1' : '0.5';
-      wrap.title = unlocked ? 'Авто-продажа дропа по редкости' : '🔒 Откройте в магазине престижа';
+    for (const button of this.autosell.querySelectorAll('[data-as]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.as === mode));
+      button.disabled = !unlocked;
     }
-  }
-
-  // ── Кукла персонажа ──────────────────────────────────────────────────────────
-
-  _heroSprite() {
-    const cls = window._classMap?.get(this.state.currentClass);
-    return HERO_SPRITE[cls?.branch] || 'hero_novice';
-  }
-
-  _renderDoll() {
-    const eq = this.state.equipment;
-    const W  = eq.weapon;
-    const A  = eq.armor;
-    const Ac = eq.accessory;
-
-    document.getElementById('inv-doll').innerHTML = `
-      <div class="inv-doll-layout">
-
-        <!-- Левый слот: оружие -->
-        <div class="inv-doll-slot-card inv-doll-left ${W ? 'doll-slot-filled' : ''}"
-             data-slot="weapon"
-             style="${W ? `border-color:${RARITY_COLOR[W.rarity]};box-shadow:0 0 6px ${RARITY_COLOR[W.rarity]}44` : ''}">
-          <div class="doll-slot-icon">⚔️</div>
-          <div class="doll-slot-label">Оружие</div>
-          ${W
-            ? `<div class="doll-slot-name" style="color:${RARITY_COLOR[W.rarity]}">${W.name}</div>
-               <div class="doll-slot-bonus">${formatBonuses(W.bonuses)}</div>
-               <div class="doll-slot-hint">↩ снять</div>`
-            : `<div class="doll-slot-empty">Пусто</div>`}
-        </div>
-
-        <!-- Спрайт героя -->
-        <div class="inv-doll-figure">
-          <img class="inv-doll-hero-sprite" src="/sprites/${this._heroSprite()}.png" draggable="false">
-        </div>
-
-        <!-- Правый слот: аксессуар -->
-        <div class="inv-doll-slot-card inv-doll-right ${Ac ? 'doll-slot-filled' : ''}"
-             data-slot="accessory"
-             style="${Ac ? `border-color:${RARITY_COLOR[Ac.rarity]};box-shadow:0 0 6px ${RARITY_COLOR[Ac.rarity]}44` : ''}">
-          <div class="doll-slot-icon">💍</div>
-          <div class="doll-slot-label">Аксессуар</div>
-          ${Ac
-            ? `<div class="doll-slot-name" style="color:${RARITY_COLOR[Ac.rarity]}">${Ac.name}</div>
-               <div class="doll-slot-bonus">${formatBonuses(Ac.bonuses)}</div>
-               <div class="doll-slot-hint">↩ снять</div>`
-            : `<div class="doll-slot-empty">Пусто</div>`}
-        </div>
-
-        <!-- Нижний слот: броня (центр под куклой) -->
-        <div class="inv-doll-slot-card inv-doll-bottom ${A ? 'doll-slot-filled' : ''}"
-             data-slot="armor"
-             style="${A ? `border-color:${RARITY_COLOR[A.rarity]};box-shadow:0 0 6px ${RARITY_COLOR[A.rarity]}44` : ''}">
-          <div class="doll-slot-icon">🛡️</div>
-          <div class="doll-slot-label">Броня</div>
-          ${A
-            ? `<div class="doll-slot-name" style="color:${RARITY_COLOR[A.rarity]}">${A.name}</div>
-               <div class="doll-slot-bonus">${formatBonuses(A.bonuses)}</div>
-               <div class="doll-slot-hint">↩ снять</div>`
-            : `<div class="doll-slot-empty">Пусто</div>`}
-        </div>
-
-        <!-- Суммарные статы (row 3) -->
-        <div class="inv-doll-stats">
-          ${this._dollStatsHtml()}
-        </div>
-
-      </div>
-    `;
-  }
-
-  /** Краткие статы от снаряжения под куклой */
-  _dollStatsHtml() {
-    const eq = this.state.equipBonuses;
-    const lines = [];
-    if (eq.atk)     lines.push(`ATK +${(eq.atk * 100).toFixed(0)}%`);
-    if (eq.hp)      lines.push(`HP +${(eq.hp * 100).toFixed(0)}%`);
-    if (eq.def)     lines.push(`DEF +${(eq.def * 100).toFixed(0)}%`);
-    if (eq.spd)     lines.push(`SPD +${(eq.spd * 100).toFixed(0)}%`);
-    if (eq.crit)    lines.push(`CRIT +${(eq.crit * 100).toFixed(1)}%`);
-    if (eq.xpMult)  lines.push(`XP +${(eq.xpMult * 100).toFixed(0)}%`);
-    if (eq.goldMult)lines.push(`GOLD +${(eq.goldMult * 100).toFixed(0)}%`);
-    if (!lines.length) return '<span style="color:#333;font-size:9px">— нет бонусов —</span>';
-    return lines.map(l => `<span class="doll-stat-chip">${l}</span>`).join('');
-  }
-
-  // ── Инвентарь ────────────────────────────────────────────────────────────────
-
-  _renderInventory() {
-    const inv   = this.state.inventory;
-    const count = document.getElementById('inv-count');
-    if (count) count.textContent = `${inv.length}/20`;
-
-    const grid = document.getElementById('inv-grid');
-    if (!inv.length) {
-      grid.innerHTML = '<div class="inv-empty">Инвентарь пуст</div>';
-      return;
-    }
-
-    grid.innerHTML = inv.map(item => {
-      const color   = RARITY_COLOR[item.rarity];
-      const sellVal = Math.round(SELL_VALUE[item.rarity] * (1 + item.wave * 0.05));
-      return `
-        <div class="inv-item" data-uid="${item.uid}" title="Клик — надеть">
-          <div class="inv-item-type">${ITEM_TYPE_ICON[item.type]}</div>
-          <div class="inv-item-name" style="color:${color}">${item.name}</div>
-          <div class="inv-item-rarity" style="color:${color}">${RARITY_LABEL[item.rarity]}</div>
-          <div class="inv-item-bonus">${formatBonuses(item.bonuses)}</div>
-          <div class="inv-item-wave">Волна ${item.wave}</div>
-          <button class="inv-sell-btn" title="Продать за ${sellVal}g">${sellVal}g</button>
-        </div>`;
-    }).join('');
-  }
-
-  _showNotif(text) {
-    const el = document.getElementById('inv-notif');
-    if (!el) return;
-    el.textContent = text;
-    el.style.opacity = '1';
-    clearTimeout(this._notifTimer);
-    this._notifTimer = setTimeout(() => { el.style.opacity = '0'; }, 1800);
+    this.autosell.title = unlocked ? 'Автопродажа добычи по редкости' : 'Открывается в магазине престижа';
   }
 }

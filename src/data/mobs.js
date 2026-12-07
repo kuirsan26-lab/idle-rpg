@@ -280,6 +280,15 @@ export function getMobCount(wave) {
   return Math.min(3 + Math.floor(wave / 4), 8);
 }
 
+/** Состав волны для активного боя и офлайн-симуляции. */
+export function createWaveMobs(zone, zoneWave, globalWave) {
+  if (zoneWave > zone.waves) return [createZoneBossData(zone.bossId, globalWave)];
+
+  return Array.from({ length: getMobCount(globalWave) }, (_, index) =>
+    createMobData(globalWave, zoneWave % 5 === 0 && index === 0)
+  );
+}
+
 /**
  * Создать данные зонального босса по его ID и текущей глобальной волне.
  * Используется боевой системой при финале каждой зоны (волна 21 зоны).

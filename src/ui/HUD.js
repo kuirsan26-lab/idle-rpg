@@ -234,6 +234,7 @@ export class HUD {
     document.getElementById('hud-class-name').textContent = name;
     const icon = document.getElementById('hud-class-icon');
     if (icon) {
+      icon.classList.toggle('is-novice', clsId === 'novice');
       icon.style.background = `radial-gradient(circle, ${color}55, #0d0510)`;
       icon.style.borderColor = color;
       icon.style.boxShadow  = `0 0 8px ${color}88`;
@@ -347,7 +348,11 @@ export class HUD {
 
     const el = document.createElement('div');
     el.className = `log-entry ${type} ${typeClass}`.trim();
-    el.textContent = `[${this._time()}] ${text}`;
+    const time = document.createElement('time');
+    time.textContent = this._time();
+    const message = document.createElement('span');
+    message.textContent = text;
+    el.append(time, message);
     container.prepend(el);
 
     // Лимит записей
