@@ -4,6 +4,7 @@
  */
 import Phaser from 'phaser';
 import { BRANCH_HEX } from '../../data/classes.js';
+import { getHeroArt } from '../../data/heroArt.js';
 import { FLAG_ICONS } from '../../data/mobs.js';
 import { heroAnimKey } from './heroAnims.js';
 
@@ -73,17 +74,16 @@ export function installEntities(proto) {
 
   proto._buildPlayerSprite = function() {
     const branch = this._getBranch();
-    // 1) Анимированный пиксель-герой — приоритет.
-    if (this._hasHeroAnim(branch)) {
-      const spr = this.add.sprite(0, 0, `hero_anim_${branch}`);
-      const isNovice = branch === 'novice';
-      spr.setOrigin(0.5, isNovice ? 0.875 : 1).setY(24).setScale((isNovice ? 150 : 110) / spr.height);
+    const { id, footOrigin = 1, displaySize = 110 } = this._getPlayerArt();
+    if (this._hasHeroAnim(id)) {
+      const spr = this.add.sprite(0, 0, `hero_anim_${id}`);
+      spr.setOrigin(0.5, footOrigin).setY(24).setScale(displaySize / spr.height);
       spr.on('animationcomplete', ({ key }) => {
-        if (key === heroAnimKey(branch, 'attack') || key === heroAnimKey(branch, 'hit')) {
-          spr.play(heroAnimKey(branch, 'idle'));
+        if (key === heroAnimKey(id, 'attack') || key === heroAnimKey(id, 'hit')) {
+          spr.play(heroAnimKey(id, 'idle'));
         }
       });
-      spr.play(heroAnimKey(branch, 'idle'));
+      spr.play(heroAnimKey(id, 'idle'));
       return spr;
     }
     // 2) Статичный спрайт из мобового атласа.
@@ -163,8 +163,7 @@ export function installEntities(proto) {
   };
 
   proto._updatePlayerVisual = function() {
-    const branch   = this._getBranch();
-    const wantAnim = this._hasHeroAnim(branch);
+    const wantAnim = this._hasHeroAnim(this._getPlayerArt().id);
     const isSprite = this.playerBody?.type === 'Sprite';
     // Пересобрать body, если нужен анимированный герой ИЛИ уходим с анимированного.
     if (wantAnim || isSprite) {
@@ -175,6 +174,12 @@ export function installEntities(proto) {
     } else {
       this._drawPlayerBody();
     }
+  };
+
+  proto._getPlayerArt = function() {
+    const branch = this._getBranch();
+    const art = getHeroArt(this.gameState.currentClass, branch);
+    return this._hasHeroAnim(art.id) ? art : getHeroArt(null, branch);
   };
 
   proto._updatePlayerHpBar = function() {

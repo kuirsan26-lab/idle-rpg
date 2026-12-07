@@ -3,11 +3,12 @@
  * Логика вынесена в миксины: SceneBackground, SceneEntities, SceneFX
  */
 import Phaser from 'phaser';
+import { HERO_ART } from '../data/heroArt.js';
 import { ZONES } from '../data/zones.js';
 import { installBackground } from './scene/SceneBackground.js';
 import { installEntities }   from './scene/SceneEntities.js';
 import { installFX }         from './scene/SceneFX.js';
-import { registerHeroAnims, HERO_BRANCHES, heroAnimKey } from './scene/heroAnims.js';
+import { registerHeroAnims, heroAnimKey } from './scene/heroAnims.js';
 
 export class GameScene extends Phaser.Scene {
   constructor() { super({ key: 'GameScene' }); }
@@ -25,12 +26,10 @@ export class GameScene extends Phaser.Scene {
     }
     // Анимированные пиксель-спрайты героев (отдельно от мобового атласа).
     // Отсутствующие файлы дают loaderror, но не крашат — подхват через textures.exists в create().
-    for (const branch of HERO_BRANCHES) {
-      const sheet = branch === 'novice' ? 'hero_novice_arena' : `hero_${branch}`;
-      const frameSize = branch === 'novice' ? 128 : 96;
-      this.load.spritesheet(`hero_anim_${branch}`, `/sprites/heroes/${sheet}.png`,
+    for (const { id, sheet, frameSize } of HERO_ART) {
+      this.load.spritesheet(`hero_anim_${id}`, `/sprites/heroes/${sheet}.png`,
         { frameWidth: frameSize, frameHeight: frameSize });
-      this.load.json(`hero_json_${branch}`, `/sprites/heroes/${sheet}.json`);
+      this.load.json(`hero_json_${id}`, `/sprites/heroes/${sheet}.json`);
     }
   }
 
@@ -38,8 +37,8 @@ export class GameScene extends Phaser.Scene {
     return this.textures.get('sprites').has(key);
   }
 
-  _hasHeroAnim(branch) {
-    return this.anims.exists(heroAnimKey(branch, 'idle'));
+  _hasHeroAnim(artId) {
+    return this.anims.exists(heroAnimKey(artId, 'idle'));
   }
 
   create() {
@@ -52,10 +51,10 @@ export class GameScene extends Phaser.Scene {
     }
 
     // Регистрация анимаций героев ДО создания игрока (fallback при отсутствии ассета).
-    for (const branch of HERO_BRANCHES) {
-      if (!this.textures.exists(`hero_anim_${branch}`)) continue;
-      const json = this.cache.json.get(`hero_json_${branch}`);
-      if (json) registerHeroAnims(this, branch, json);
+    for (const { id } of HERO_ART) {
+      if (!this.textures.exists(`hero_anim_${id}`)) continue;
+      const json = this.cache.json.get(`hero_json_${id}`);
+      if (json) registerHeroAnims(this, id, json);
     }
 
     this._createPlayer();

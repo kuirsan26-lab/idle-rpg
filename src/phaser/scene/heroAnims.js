@@ -7,20 +7,19 @@
  */
 import Phaser from 'phaser';
 
-export const HERO_BRANCHES = ['novice', 'warrior', 'rogue', 'archer', 'mage'];
 export const HERO_STATES   = ['idle', 'attack', 'hit', 'death'];
 
-export const heroAnimKey = (branch, state) => `hero_${branch}_${state}`;
+export const heroAnimKey = (artId, state) => `hero_${artId}_${state}`;
 
 /**
  * Создаёт Phaser-анимации всех состояний героя и ставит NEAREST-фильтр
- * на текстуру `hero_anim_<branch>` (чёткие пиксели при апскейле).
+ * на текстуру `hero_anim_<artId>` (чёткие пиксели при апскейле).
  * @param {Phaser.Scene} scene
- * @param {string} branch — ветка героя
- * @param {object} sheetJson — содержимое hero_<branch>.json
+ * @param {string} artId — ключ ассета героя
+ * @param {object} sheetJson — описание кадров спрайт-листа
  */
-export function registerHeroAnims(scene, branch, sheetJson) {
-  const texKey = `hero_anim_${branch}`;
+export function registerHeroAnims(scene, artId, sheetJson) {
+  const texKey = `hero_anim_${artId}`;
   if (scene.textures.exists(texKey)) {
     scene.textures.get(texKey).setFilter(Phaser.Textures.FilterMode.NEAREST);
   }
@@ -28,7 +27,7 @@ export function registerHeroAnims(scene, branch, sheetJson) {
   for (const state of HERO_STATES) {
     const s = sheetJson?.states?.[state];
     if (!s) continue;
-    const key = heroAnimKey(branch, state);
+    const key = heroAnimKey(artId, state);
     if (scene.anims.exists(key)) continue;
     scene.anims.create({
       key,

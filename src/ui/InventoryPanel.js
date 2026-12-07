@@ -1,13 +1,8 @@
 import { CLASS_MAP } from '../data/classes.js';
+import { getHeroArt } from '../data/heroArt.js';
 import { RARITY_COLOR, RARITY_LABEL, ITEM_TYPE_ICON, ITEM_TYPE_LABEL, formatBonuses, SELL_VALUE } from '../data/items.js';
 
 const SLOTS = ['weapon', 'armor', 'accessory'];
-const BRANCH_SPRITES = {
-  warrior: '/sprites/heroes/hero_warrior.png',
-  rogue: '/sprites/heroes/hero_rogue.png',
-  archer: '/sprites/heroes/hero_archer.png',
-  mage: '/sprites/heroes/hero_mage.png',
-};
 const number = new Intl.NumberFormat('ru', { maximumFractionDigits: 1 });
 const compact = new Intl.NumberFormat('ru', { notation: 'compact', maximumFractionDigits: 1 });
 
@@ -202,21 +197,22 @@ export class InventoryPanel {
     bonusLine.hidden = !bonuses;
     bonusLine.textContent = bonuses ? `От снаряжения · ${bonuses}` : '';
 
-    const branch = cls?.branch ?? 'novice';
-    if (this.art.dataset.branch === branch) return;
-    this.art.dataset.branch = branch;
+    const art = getHeroArt(this.state.currentClass, cls?.branch);
+    if (this.art.dataset.heroArt === art.id) return;
+    this.art.dataset.heroArt = art.id;
+    this.art.dataset.layout = art.portrait ? 'portrait' : 'sheet';
     const image = new Image();
     image.alt = '';
     image.draggable = false;
-    if (BRANCH_SPRITES[branch]) {
+    if (art.portrait) {
+      image.src = `/sprites/heroes/${art.portrait}`;
+      this.art.replaceChildren(image);
+    } else {
       const frame = document.createElement('div');
       frame.className = 'hero-sprite-frame';
-      image.src = BRANCH_SPRITES[branch];
+      image.src = `/sprites/heroes/${art.sheet}.png`;
       frame.append(image);
       this.art.replaceChildren(frame);
-    } else {
-      image.src = '/sprites/heroes/hero_novice_camp.jpg';
-      this.art.replaceChildren(image);
     }
   }
 

@@ -40,8 +40,7 @@ export function installFX(proto) {
   proto._playHeroAnim = function(state) {
     const body = this.playerBody;
     if (!body || body.type !== 'Sprite') return false;
-    const branch = this._getBranch();
-    const key    = heroAnimKey(branch, state);
+    const key = heroAnimKey(this._getPlayerArt().id, state);
     if (!this.anims.exists(key)) return false;
     body.play(key, true);
     return true;
