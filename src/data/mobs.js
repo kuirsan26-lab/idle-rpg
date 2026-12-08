@@ -98,7 +98,7 @@ export const MOB_TYPES = [
   },
   {
     id: 'lich',
-    name: 'Личь',
+    name: 'Лич',
     tier: 7,
     color: 0x8833cc,
     shape: 'rect',
