@@ -15,10 +15,10 @@ export class MobileNav {
   _build() {
     const app = document.getElementById('app');
 
-    // Backdrop под bottom-sheet (вне #app, чтобы перекрывать весь экран)
+    // Затемнение и панель живут в одном контексте наложения #app.
     const backdrop = document.createElement('div');
     backdrop.id = 'mobile-sheet-backdrop';
-    document.body.appendChild(backdrop);
+    app.appendChild(backdrop);
 
     // Таб-бар — последний ребёнок #app (flex-column → прижат к низу)
     const bar = document.createElement('div');
