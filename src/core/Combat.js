@@ -42,6 +42,17 @@ export class CombatSystem {
       this._spawnWave();
     });
 
+    // Автоматический переход после босса уже проходит через паузу между волнами.
+    state.on('zone:entered', ({ automatic }) => {
+      if (automatic || this._rafId === null) return;
+      this.attackCooldown = 0;
+      this.waveTimer = 0;
+      this.waveState = 'fighting';
+      this.deathsOnWave = 0;
+      this._pendingPoison = null;
+      this._spawnWave();
+    });
+
     // Применить скилл при активации игроком
     state.on('player:skillTriggered', ({ skill }) => this._applySkill(skill));
   }
@@ -53,6 +64,7 @@ export class CombatSystem {
 
   stop() {
     if (this._rafId !== null) cancelAnimationFrame(this._rafId);
+    this._rafId = null;
   }
 
   _loop() {
