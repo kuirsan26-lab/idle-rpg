@@ -41,7 +41,8 @@
 .hero-class-name { margin-bottom: 4px; }
 #hud-class-name { font: bold 20px/1 Georgia, serif; text-transform: none; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #hud-class-icon { width: 50px; height: 50px; flex: 0 0 50px; border: 2px solid; position: relative; overflow: hidden; }
-#hud-class-icon.is-novice::after { content: ''; position: absolute; inset: 0; background: url('/sprites/heroes/hero_novice_portrait.png') center / cover no-repeat; }
+#hud-class-icon::after { content: ''; position: absolute; inset: 0; background: var(--hud-portrait, none) center / cover no-repeat; }
+#hud-class-icon[data-hero-art="warrior_class"]::after { background-position: 49% 37%; background-size: 475%; }
 #hud-prestige-stars { flex: 0 0 auto; }
 #hud .hud-stat { border-color: #402727; white-space: nowrap; }
 #hud .hud-stat .lbl { color: #c19b83; }
