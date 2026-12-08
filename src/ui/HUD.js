@@ -2,7 +2,6 @@
  * HUD: верхняя панель + журнал боя + управление Prestige
  */
 import { CLASS_MAP, BRANCH_COLORS } from '../data/classes.js';
-import { getHeroArt } from '../data/heroArt.js';
 import { xpForLevel } from '../core/GameState.js';
 import { describeSkill } from '../data/skills.js';
 
@@ -235,7 +234,7 @@ export class HUD {
     document.getElementById('hud-class-name').textContent = name;
     const icon = document.getElementById('hud-class-icon');
     if (icon) {
-      const { id, hudPortrait } = getHeroArt(clsId, cls?.branch);
+      const { id, hudPortrait } = this.state.getHeroArt();
       icon.dataset.heroArt = id;
       icon.style.setProperty('--hud-portrait', hudPortrait ? `url("/sprites/heroes/${hudPortrait}")` : '');
       icon.style.background = `radial-gradient(circle, ${color}55, #0d0510)`;
