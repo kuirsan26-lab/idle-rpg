@@ -11,6 +11,8 @@ const PAGE_SIZE = 48;
 const FAVORITES_KEY = 'idle_rpg_class_favorites';
 const number = new Intl.NumberFormat('ru');
 const compact = new Intl.NumberFormat('ru', { notation: 'compact', maximumFractionDigits: 1 });
+const plurals = new Intl.PluralRules('ru');
+const classCountLabel = count => ({ one: 'класс', few: 'класса' })[plurals.select(count)] ?? 'классов';
 const normalize = text => text.toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
 const searchNames = new Map(ALL_CLASSES.map(cls => [cls.id, normalize(cls.name)]));
 const bonusNames = {
@@ -115,7 +117,7 @@ export class ClassTreeGraph {
               <canvas class="ca-canvas" aria-hidden="true"></canvas>
               <div class="ca-map-count"><strong></strong><span>классов</span></div>
               <p class="ca-map-empty" hidden>По этим фильтрам классов нет.</p>
-              <div class="ca-map-key"><span class="ca-key-current">◆ Текущий</span><span class="ca-key-path">━ Путь класса</span><span>⋯ Требование престижа</span></div>
+              <div class="ca-map-key"><span class="ca-key-current">● Текущий</span><span class="ca-key-path">━ Путь класса</span><span class="ca-key-prestige">❖ Престиж</span><span class="ca-key-requirement">⋯ Связь престижа</span></div>
             </section>
             <section class="ca-list" aria-label="Список классов" hidden>
               <header><span class="ca-total" role="status"></span>
@@ -160,7 +162,7 @@ export class ClassTreeGraph {
     dialog.addEventListener('change', event => {
       if (event.target.dataset.filter) this._filterChanged();
     });
-    this.zoomControl.addEventListener('input', () => this.graph.setZoom(MAX_ZOOM ** (this.zoomControl.value / 100)));
+    this.zoomControl.addEventListener('input', () => this.graph.setZoom(MAX_ZOOM ** (this.zoomControl.value / 100), false));
     dialog.addEventListener('keydown', event => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
@@ -186,6 +188,7 @@ export class ClassTreeGraph {
     this.dialog.querySelector('.ca-filter-box').open = innerWidth > 860;
     this.branches.clear();
     this.page = 0;
+    this.requirementOrigin = null;
     this.status = filter;
     this.view = filter === 'available' ? 'list' : 'atlas';
     this._updateProgress();
@@ -217,8 +220,11 @@ export class ClassTreeGraph {
       else if (!this.branches.delete(branch)) this.branches.add(branch);
       this._filterChanged();
     } else if (classId) {
-      this._select(classId, { locate: true });
-      if (button.closest('.ca-list')) this._revealDetails();
+      const prerequisite = button.hasAttribute('data-prerequisite');
+      const followCard = prerequisite || button.hasAttribute('data-return-class');
+      this._select(classId, { locate: true, prerequisite });
+      if (followCard || button.closest('.ca-list')) this._revealDetails();
+      if (followCard) this.info.querySelector('h2')?.focus({ preventScroll: true });
     } else if (button.hasAttribute('data-favorite')) this._toggleFavorite();
     else if (button.hasAttribute('data-learn')) {
       const id = this.selected;
@@ -226,8 +232,8 @@ export class ClassTreeGraph {
     } else if (page) {
       this.page += Number(page);
       this._renderList();
-    } else if (zoom) this.graph.setZoom(this.graph.zoom * (zoom === 'in' ? 1.4 : 1 / 1.4));
-    else if (button.hasAttribute('data-fit')) this.graph.fit();
+    } else if (zoom) this.graph.setZoom(this.graph.target().zoom * (zoom === 'in' ? 1.5 : 1 / 1.5));
+    else if (button.hasAttribute('data-fit')) this.graph.fit(true);
   }
 
   _setZoomText(zoom) {
@@ -287,7 +293,9 @@ export class ClassTreeGraph {
     this.dialog.querySelector('.ca-list').hidden = this.view !== 'list';
     this.dialog.querySelector('.ca-zoom').hidden = this.view !== 'atlas';
     this.dialog.querySelector('.ca-unlocked').textContent = '(' + number.format(this.opened.size) + ')';
-    this.dialog.querySelector('.ca-map-count strong').textContent = number.format(this.matches.length);
+    const count = this.dialog.querySelector('.ca-map-count');
+    count.querySelector('strong').textContent = number.format(this.matches.length);
+    count.querySelector('span').textContent = classCountLabel(this.matches.length);
     this.dialog.querySelector('.ca-map-empty').hidden = this.matches.length > 0;
     for (const button of this.dialog.querySelectorAll('button[data-view], button[data-status], button[data-branch]')) {
       const { view, status, branch } = button.dataset;
@@ -307,9 +315,10 @@ export class ClassTreeGraph {
     this.page = Math.max(0, Math.min(this.page, pages - 1));
     this.dialog.querySelector('.ca-total').textContent = 'Найдено: ' + number.format(rows.length);
     this.list.innerHTML = rows.slice(this.page * PAGE_SIZE, (this.page + 1) * PAGE_SIZE).map(cls => `
-      <button type="button" class="ca-row" data-class-id="${cls.id}" aria-pressed="${this.selected === cls.id}"
+      <button type="button" class="ca-row" data-class-id="${cls.id}" aria-pressed="${this.selected === cls.id}" ${cls.prestige ? 'data-prestige' : ''}
         style="--ca-branch:${BRANCH_COLORS[cls.branch]}">
-        <i aria-hidden="true">${BRANCH_ICONS[cls.branch]}</i><strong>${cls.name}</strong>
+        <i aria-hidden="true">${cls.prestige ? '❖' : BRANCH_ICONS[cls.branch]}</i><strong>${cls.name}
+          ${cls.prestige ? `<span class="ca-row-prestige">Престиж ${TIERS[cls.prestige]}</span>` : ''}</strong>
         <small>${TIERS[cls.depth]} · ${this._statusLabel(cls.id)}</small>
       </button>`).join('') || '<p class="ca-no-rows">По этим фильтрам классов нет.</p>';
     this.list.scrollTop = 0;
@@ -318,8 +327,9 @@ export class ClassTreeGraph {
     this.dialog.querySelector('[data-page="1"]').disabled = this.page === pages - 1;
   }
 
-  _select(id, { locate = false } = {}) {
+  _select(id, { locate = false, prerequisite = false } = {}) {
     if (!CLASS_MAP.has(id)) return;
+    this.requirementOrigin = prerequisite ? this.selected : null;
     this.selected = id;
     for (const row of this.list.querySelectorAll('[data-class-id]')) {
       row.setAttribute('aria-pressed', row.dataset.classId === id);
@@ -342,13 +352,25 @@ export class ClassTreeGraph {
     const favorite = this.favorites.has(cls.id);
     const color = BRANCH_COLORS[cls.branch] ?? '#ffcd90';
     this.path.innerHTML = '<span>Путь классов</span>' + ancestors.map(id => `
-      <button type="button" data-class-id="${id}" ${id === cls.id ? 'aria-current="true"' : ''}>${CLASS_MAP.get(id).name}</button>`).join('');
+      <button type="button" data-class-id="${id}" ${id === cls.id ? 'aria-current="true"' : ''}
+        ${CLASS_MAP.get(id).prestige ? 'data-prestige' : ''}>${CLASS_MAP.get(id).name}</button>`).join('');
     this.path.scrollLeft = this.path.scrollWidth;
     if (this.view === 'atlas') {
       const visible = new Set(this.matches.map(item => item.id));
       for (const id of ancestors) visible.add(id);
+      for (const requirementId of cls.requires ?? []) {
+        for (const id of getAncestors(requirementId)) visible.add(id);
+      }
+      const context = new Set();
+      if (this.search.value.trim() && this.matches.some(item => item.id === cls.id)) {
+        const neighbors = [...CHILDREN_MAP.get(cls.id), ...(CHILDREN_MAP.get(cls.parent) ?? [])];
+        for (const id of neighbors) {
+          if (!visible.has(id)) context.add(id);
+          visible.add(id);
+        }
+      }
       this.graph.setData({
-        visible, selected: cls.id, current: this.state.currentClass,
+        visible, context, selected: cls.id, current: this.state.currentClass,
         activePath: new Set(ancestors), available: this.available,
       });
     }
@@ -356,24 +378,52 @@ export class ClassTreeGraph {
     const art = cls.id === this.state.currentClass ? this.state.getHeroArt() : getHeroArt(cls.id);
     const children = CHILDREN_MAP.get(cls.id);
     const known = this.opened.has(cls.id) || this.state.discoveredClasses.has(cls.id) || this.nextIds.has(cls.id);
+    this.info.parentElement.toggleAttribute('data-prestige', !!cls.prestige);
     this.info.innerHTML = `
+      ${this.requirementOrigin ? `<button type="button" class="ca-return-class" data-return-class
+        data-class-id="${this.requirementOrigin}"><span aria-hidden="true">‹</span> ${CLASS_MAP.get(this.requirementOrigin).name}</button>` : ''}
       <div class="ca-class-head" style="--ca-branch:${color}">
         <div class="ca-portrait" data-art="${art.id}">
           ${art.hudPortrait ? `<img src="./sprites/heroes/${art.hudPortrait}" alt="">` : BRANCH_ICONS[cls.branch]}
         </div>
-        <div><h2>${cls.name}</h2><p>Тир ${TIERS[cls.depth]} · ${this._statusLabel(cls.id)}</p>
-          <span class="ca-tag">${branchName}${cls.prestige ? ' · Престиж ' + cls.prestige : ''}</span>
+        <div><h2 tabindex="-1">${cls.name}</h2><p>Тир ${TIERS[cls.depth]} · ${this._statusLabel(cls.id)}</p>
+          <div class="ca-tags"><span class="ca-tag">${branchName}</span>
+            ${cls.prestige ? `<span class="ca-tag ca-tag-prestige">❖ Престиж ${TIERS[cls.prestige]}</span>` : ''}
+          </div>
         </div>
         <button type="button" class="ca-favorite" data-favorite aria-label="Избранное" aria-pressed="${favorite}">${favorite ? '★' : '☆'}</button>
       </div>
       <p class="ca-description">${known ? cls.desc : 'Откройте класс, чтобы увидеть его описание и бонусы.'}</p>
-      ${cls.depth ? '<div class="ca-section"><h3>Требования</h3><ul class="ca-reqs"></ul></div>' : ''}
+      ${cls.depth ? this._requirements(cls) : ''}
       ${known ? this._bonuses(cls) : ''}
       ${children.length ? `<div class="ca-section"><h3>Открывает ветви <span>${children.length}</span></h3>
         <div class="ca-children">${children.map(id => `<button type="button" data-class-id="${id}">
          <span aria-hidden="true">${BRANCH_ICONS[CLASS_MAP.get(id).branch]}</span><strong>${CLASS_MAP.get(id).name}</strong><span aria-hidden="true">›</span>
         </button>`).join('')}</div></div>` : ''}`;
     this._updateRequirements();
+  }
+
+  _requirements(cls) {
+    const rows = [
+      ['route', 'Класс', cls.prestige ? 'Один из классов ниже' : CLASS_MAP.get(cls.parent).name],
+      ['level', 'Уровень', ''],
+      ['gold', 'Золото', ''],
+    ];
+    return `<div class="ca-section"><h3>Требования</h3><ul class="ca-reqs">
+      ${rows.map(([key, label, value]) => `<li data-rule="${key}">
+        <i></i><span>${label}</span><strong>${value}</strong>
+      </li>`).join('')}</ul>
+      ${cls.requires?.length ? `<div class="ca-prereq-heading"><h4>Классы для престижа</h4><span class="ca-prereq-progress"></span></div>
+        <ul class="ca-prereqs">${cls.requires.map(id => {
+          const requirement = CLASS_MAP.get(id);
+          return `<li><button type="button" data-class-id="${id}" data-prerequisite
+              style="--ca-branch:${BRANCH_COLORS[requirement.branch]}">
+            <i aria-hidden="true">${requirement.prestige ? '❖' : BRANCH_ICONS[requirement.branch]}</i>
+            <span><strong>${requirement.name}</strong><small>Тир ${TIERS[requirement.depth]} · <span data-req-status></span></small></span>
+            <span class="ca-req-arrow" aria-hidden="true">›</span>
+          </button></li>`;
+        }).join('')}</ul>` : ''}
+    </div>`;
   }
 
   _bonuses(cls) {
@@ -399,16 +449,30 @@ export class ClassTreeGraph {
     if (reqs) {
       const requiredLevel = DEPTH_LEVEL_REQ[cls.depth];
       const classMet = cls.prestige ? cls.requires?.includes(currentClass) : cls.parent === currentClass;
-      const classNames = cls.prestige ? cls.requires.map(id => CLASS_MAP.get(id).name).join(' / ') : CLASS_MAP.get(cls.parent).name;
       const rows = [
-        [classMet, 'Класс', classNames],
-        [level >= requiredLevel, 'Уровень', level + ' / ' + requiredLevel],
-        [gold >= cost, 'Золото', compact.format(gold) + ' / ' + compact.format(cost)],
-        ...(cls.requires ?? []).map(id => [id === currentClass || discoveredClasses.has(id), 'Открыть', CLASS_MAP.get(id).name]),
+        ['route', classMet],
+        ['level', level >= requiredLevel, level + ' / ' + requiredLevel],
+        ['gold', gold >= cost, compact.format(gold) + ' / ' + compact.format(cost)],
       ];
-      reqs.innerHTML = rows.map(([met, label, value]) => `<li data-met="${Boolean(met)}">
-        <i aria-label="${met ? 'Выполнено' : 'Не выполнено'}">${met ? '✓' : '◇'}</i><span>${label}</span><strong>${value}</strong>
-      </li>`).join('');
+      for (const [key, met, value] of rows) {
+        const row = reqs.querySelector(`[data-rule="${key}"]`);
+        row.dataset.met = Boolean(met);
+        const indicator = row.querySelector('i');
+        indicator.textContent = met ? '✓' : '◇';
+        indicator.setAttribute('aria-label', met ? 'Выполнено' : 'Не выполнено');
+        if (value) row.querySelector('strong').textContent = value;
+      }
+      const prerequisites = this.info.querySelectorAll('[data-prerequisite]');
+      let completed = 0;
+      for (const button of prerequisites) {
+        const id = button.dataset.classId;
+        const met = id === currentClass || discoveredClasses.has(id);
+        button.dataset.met = met;
+        button.querySelector('[data-req-status]').textContent = id === currentClass ? 'Текущий' : met ? 'Открыт' : 'Нужно открыть';
+        if (met) completed++;
+      }
+      const progress = this.info.querySelector('.ca-prereq-progress');
+      if (progress) progress.textContent = completed + ' / ' + prerequisites.length;
     }
     if (this.opened.has(cls.id)) {
       this.learn.innerHTML = cls.id === currentClass ? '<p>Текущий класс</p>' : '<p>Класс открыт</p>';
