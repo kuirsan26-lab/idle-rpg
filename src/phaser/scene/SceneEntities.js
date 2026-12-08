@@ -4,7 +4,6 @@
  */
 import Phaser from 'phaser';
 import { BRANCH_HEX } from '../../data/classes.js';
-import { getHeroArt } from '../../data/heroArt.js';
 import { FLAG_ICONS } from '../../data/mobs.js';
 import { heroAnimKey } from './heroAnims.js';
 
@@ -73,7 +72,6 @@ export function installEntities(proto) {
   };
 
   proto._buildPlayerSprite = function() {
-    const branch = this._getBranch();
     const { id, footOrigin = 1, displaySize = 110 } = this._getPlayerArt();
     if (this._hasHeroAnim(id)) {
       const spr = this.add.sprite(0, 0, `hero_anim_${id}`);
@@ -87,7 +85,7 @@ export function installEntities(proto) {
       return spr;
     }
     // 2) Статичный спрайт из мобового атласа.
-    const key = `hero_${branch}`;
+    const key = `hero_${this.gameState.getHeroArt().branch}`;
     if (this._hasSprite(key)) {
       const spr = this.add.image(0, 0, 'sprites', key);
       spr.setScale(110 / spr.height).setOrigin(0.5, 1).setY(24);
@@ -101,7 +99,7 @@ export function installEntities(proto) {
 
   proto._drawPlayerBody = function() {
     if (this.playerBody?.type === 'Image') {
-      const key = `hero_${this._getBranch()}`;
+      const key = `hero_${this.gameState.getHeroArt().branch}`;
       if (this._hasSprite(key)) { this.playerBody.setTexture('sprites', key); return; }
     }
     if (this.playerBody?.type === 'Graphics') {
@@ -111,7 +109,7 @@ export function installEntities(proto) {
 
   proto._drawPlayerBodyGfx = function(gfx) {
     gfx.clear();
-    const branch = this._getBranch();
+    const branch = this.gameState.getHeroArt().branch;
     const color  = BRANCH_HEX[branch] ?? 0xaaaaaa;
     const light  = this._lighten(color, 70);
     const dark   = this._darken(color, 60);
@@ -163,8 +161,10 @@ export function installEntities(proto) {
   };
 
   proto._updatePlayerVisual = function() {
-    const wantAnim = this._hasHeroAnim(this._getPlayerArt().id);
+    const { id } = this._getPlayerArt();
+    const wantAnim = this._hasHeroAnim(id);
     const isSprite = this.playerBody?.type === 'Sprite';
+    if (isSprite && wantAnim && this.playerBody.texture.key === `hero_anim_${id}`) return;
     // Пересобрать body, если нужен анимированный герой ИЛИ уходим с анимированного.
     if (wantAnim || isSprite) {
       const old = this.playerBody;
@@ -177,9 +177,7 @@ export function installEntities(proto) {
   };
 
   proto._getPlayerArt = function() {
-    const branch = this._getBranch();
-    const art = getHeroArt(this.gameState.currentClass, branch);
-    return this._hasHeroAnim(art.id) ? art : getHeroArt(null, branch);
+    return this.gameState.getHeroArt(art => this._hasHeroAnim(art.id));
   };
 
   proto._updatePlayerHpBar = function() {

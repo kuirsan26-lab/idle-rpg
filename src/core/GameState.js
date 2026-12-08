@@ -8,6 +8,7 @@ import { generateItem, SELL_VALUE } from '../data/items.js';
 import { SKILLS_BY_BRANCH, SKILL_UPGRADES, SKILL_MAX_LEVEL, getSkillParams } from '../data/skills.js';
 import { installSave } from './GameStateSave.js';
 import { ACHIEVEMENTS } from '../data/achievements.js';
+import { getHeroArt } from '../data/heroArt.js';
 import { ZONES_MAP, ZONE_IDS, createZonesProgress } from '../data/zones.js';
 
 const PRESTIGE_CLASSES = [...CLASS_MAP.values()].filter(cls => cls.prestige && cls.requires?.length);
@@ -105,6 +106,7 @@ export class GameState extends EventBus {
 
     // ── Классы ─────────────────────────────────────────────────────
     this.currentClass    = 'novice';
+    this.inheritedHeroArtId = null;
     this.unlockedClasses  = new Set(['novice']);
     this.discoveredClasses = new Set(['novice']); // не сбрасывается при престиже
 
@@ -348,6 +350,10 @@ export class GameState extends EventBus {
     return this.getNextClassIds().filter(id => this.canUnlockClass(id));
   }
 
+  getHeroArt(isAvailable) {
+    return getHeroArt(this.currentClass, { inheritedArtId: this.inheritedHeroArtId, isAvailable });
+  }
+
   /** Сменить класс (с оплатой) */
   changeClass(classId) {
     const cls  = CLASS_MAP.get(classId);
@@ -364,6 +370,10 @@ export class GameState extends EventBus {
       if (cls.requires?.length && !cls.requires.every(id => this.discoveredClasses.has(id))) return false;
     }
 
+    const inheritedArtId = this.getHeroArt().id;
+    const nextArt = getHeroArt(classId, { inheritedArtId });
+    // У престиж-класса путь входа может отличаться от цепочки parent.
+    this.inheritedHeroArtId = nextArt.id === getHeroArt(classId).id ? null : nextArt.id;
     this.gold -= cost;
     this.currentClass = classId;
     this.unlockedClasses.add(classId);
@@ -404,6 +414,7 @@ export class GameState extends EventBus {
     this.level = 1;
     this.xp    = 0;
     this.currentClass    = 'novice';
+    this.inheritedHeroArtId = null;
     this.unlockedClasses = new Set(['novice']);
 
     // Улучшения магазина: сбрасываются, если не куплен keepUpgrades
@@ -836,6 +847,7 @@ GameState.prototype.endRun = function() {
   this.level = 1;
   this.xp    = 0;
   this.currentClass    = 'novice';
+  this.inheritedHeroArtId = null;
   this.unlockedClasses = new Set(['novice']);
   if (!this.getPrestigeRank('keepUpgrades')) {
     this.upgrades = { atk: 0, def: 0, hp: 0, spd: 0, crit: 0, critDmg: 0 };

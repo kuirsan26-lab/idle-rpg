@@ -1,5 +1,4 @@
 import { CLASS_MAP } from '../data/classes.js';
-import { getHeroArt } from '../data/heroArt.js';
 import { RARITY_COLOR, RARITY_LABEL, ITEM_TYPE_ICON, ITEM_TYPE_LABEL, formatBonuses, SELL_VALUE } from '../data/items.js';
 
 const SLOTS = ['weapon', 'armor', 'accessory'];
@@ -197,7 +196,7 @@ export class InventoryPanel {
     bonusLine.hidden = !bonuses;
     bonusLine.textContent = bonuses ? `От снаряжения · ${bonuses}` : '';
 
-    const art = getHeroArt(this.state.currentClass, cls?.branch);
+    const art = this.state.getHeroArt();
     if (this.art.dataset.heroArt === art.id) return;
     this.art.dataset.heroArt = art.id;
     this.art.dataset.layout = art.portrait ? 'portrait' : 'sheet';

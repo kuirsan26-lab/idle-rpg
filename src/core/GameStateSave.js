@@ -25,6 +25,7 @@ export function installSave(proto) {
       prestigePoints: this.prestigePoints,
       prestigeShop:   { ...this.prestigeShop },
       currentClass:    this.currentClass,
+      inheritedHeroArtId: this.inheritedHeroArtId,
       unlockedClasses:  [...this.unlockedClasses],
       discoveredClasses: [...this.discoveredClasses],
       upgrades:       { ...this.upgrades },
@@ -86,6 +87,7 @@ export function installSave(proto) {
         _cls = _parent;
       }
       this.currentClass = _cls;
+      this.inheritedHeroArtId = typeof data.inheritedHeroArtId === 'string' ? data.inheritedHeroArtId : null;
 
       this.unlockedClasses = new Set(data.unlockedClasses ?? ['novice']);
       // Фильтруем удалённые авто-генерируемые ID из разблокированных
