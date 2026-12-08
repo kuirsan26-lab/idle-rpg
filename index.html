@@ -1213,7 +1213,7 @@
       .hud-stat .lbl { font-size: 11px; }
       #xp-bar-wrap { order: 5; flex-basis: 100%; }
       /* nav-иконки переехали в нижний таб-бар */
-      #achievements-btn, #zone-map-btn, #shadow-mirror-btn, #class-tree-btn, #inventory-btn, #settings-btn { display: none; }
+      #achievements-btn, #shadow-mirror-btn, #class-tree-btn, #inventory-btn, #settings-btn { display: none; }
       #prestige-btn { font-size: 12px; padding: 7px 12px; }
       #prestige-pp-badge { font-size: 12px; padding: 7px 10px; }
 
@@ -1411,9 +1411,9 @@
       <section id="arena" aria-label="Боевая арена">
         <div id="game-container"></div>
         <header id="arena-heading">
-          <button id="arena-zone-btn" type="button" onclick="window.game?.openZoneMap()" title="Карта мира">
+          <div id="arena-zone">
             <span aria-hidden="true">☠</span> <span id="arena-zone-name"></span>
-          </button>
+          </div>
           <span id="arena-timer" title="Время в игре">⌛ <span>00:00:00</span></span>
         </header>
         <!-- BATTLE STRIP -->
@@ -1440,7 +1440,7 @@
     </main>
 
     <footer id="battle-footer">
-      <nav class="battle-actions" aria-label="Герой">
+      <nav class="battle-actions battle-hero-actions" aria-label="Герой">
         <button id="class-tree-btn" onclick="window.game && window.game.openClassGraph()" title="Дерево классов"><span aria-hidden="true">⚜</span> Классы</button>
         <button id="inventory-btn" onclick="window.game?.openHero()" title="Герой и снаряжение"><span aria-hidden="true">🛡</span> Герой <span id="hud-inv-count"></span></button>
       </nav>
@@ -1478,6 +1478,82 @@
     </div>
 
   </div>
+
+  <dialog id="zone-map-overlay" aria-labelledby="zone-map-title">
+    <div class="wm-shell">
+      <div class="wm-run" role="group" aria-label="Текущий забег" hidden>
+        <strong class="wm-run-class"><span aria-hidden="true">◉</span> <b data-run="hero"></b></strong>
+        <span>Ур. <b data-run="level"></b></span>
+        <progress value="0" max="1" aria-label="Опыт до следующего уровня"></progress>
+        <span>Золото <b data-run="gold"></b></span>
+        <span>Волна <b data-run="wave"></b></span>
+        <span>Убито <b data-run="kills"></b></span>
+        <span class="wm-run-souls"><span aria-hidden="true">♥</span> Души <b data-run="souls"></b></span>
+      </div>
+      <header class="wm-heading">
+        <h1 id="zone-map-title"><span aria-hidden="true">🗺</span> Карта мира</h1>
+        <p>Исследуйте мир и открывайте новые биомы.</p>
+        <button id="zone-map-close" type="button" aria-label="Закрыть карту мира" autofocus>✕</button>
+      </header>
+      <div class="wm-toolbar">
+        <div class="wm-tabs" role="group" aria-label="Раздел карты мира">
+          <button type="button" data-view="map" aria-pressed="true"><span aria-hidden="true">◈</span> Карта</button>
+          <button type="button" data-view="list" aria-pressed="false"><span aria-hidden="true">☷</span> Список зон</button>
+          <button type="button" data-view="progress" aria-pressed="false"><span aria-hidden="true">▥</span> Прогресс</button>
+          <button type="button" data-view="updates" aria-pressed="false"><span aria-hidden="true">✦</span> Обновления</button>
+        </div>
+        <label class="wm-search"><span aria-hidden="true">⌕</span>
+          <input type="search" aria-label="Поиск биомов" placeholder="Поиск биомов…">
+        </label>
+      </div>
+      <div class="wm-filters">
+        <div class="wm-filter-group wm-status-filters" role="group" aria-label="Статус биома">
+          <span>Фильтры</span>
+          <button type="button" data-status="all" aria-pressed="true">Все</button>
+          <button type="button" data-status="unlocked" aria-pressed="false"><span class="wm-green" aria-hidden="true">●</span> Открытые</button>
+          <button type="button" data-status="locked" aria-pressed="false">🔒 Закрытые</button>
+          <button type="button" data-status="upcoming" aria-pressed="false">⌛ Скоро</button>
+        </div>
+        <div class="wm-filter-group wm-type-filters" role="group" aria-label="Тип биома">
+          <span>Тип биома</span>
+        </div>
+      </div>
+      <div class="wm-layout" data-view="map">
+        <div class="wm-map-scroll" tabindex="0" role="region" aria-label="Интерактивная карта биомов">
+          <div class="wm-map">
+            <div class="wm-biome-effects" aria-hidden="true"></div>
+            <div class="wm-compass" aria-hidden="true"><span>С</span><b>✧</b><span>Ю</span></div>
+            <canvas class="wm-routes" width="1536" height="1024" aria-hidden="true"></canvas>
+            <div class="wm-markers"></div>
+          </div>
+        </div>
+        <section class="wm-sidebar" aria-labelledby="wm-biomes-title">
+          <header><h2 id="wm-biomes-title">Биомы</h2><span class="wm-count" aria-live="polite"></span></header>
+          <div id="zone-map-list"></div>
+          <p class="wm-empty" hidden>Биомы не найдены.</p>
+        </section>
+        <section class="wm-progress-view" aria-label="Прогресс по зонам" hidden>
+          <h2>Прогресс по зонам</h2>
+          <div class="wm-progress-list"></div>
+        </section>
+        <section class="wm-updates-view" aria-label="Будущие обновления" hidden>
+          <h2>Возможные новые биомы</h2>
+          <p>Эти места могут появиться в будущих обновлениях.</p>
+          <div class="wm-updates-list"></div>
+        </section>
+      </div>
+      <footer class="wm-footer">
+        <section class="wm-summary" aria-label="Прогресс мира">
+          <div class="wm-summary-main">
+            <div><h2><span aria-hidden="true">◎</span> Прогресс мира</h2><span class="wm-summary-count"></span></div>
+            <div><progress max="100" value="0" aria-label="Доля открытых игровых зон"></progress><strong class="wm-percent"></strong></div>
+          </div>
+          <div class="wm-summary-stats"></div>
+        </section>
+        <button class="wm-future" type="button" data-open-updates><span aria-hidden="true">✦</span><span>Новые биомы<small>Будущие обновления</small></span><span aria-hidden="true">›</span></button>
+      </footer>
+    </div>
+  </dialog>
 
   <!-- ══════ CLASS MODAL ══════ -->
   <div id="class-modal-overlay">

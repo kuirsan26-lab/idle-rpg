@@ -5,6 +5,7 @@
 
 import { CLASS_MAP } from '../data/classes.js';
 import { createWaveMobs } from '../data/mobs.js';
+import { createZonesProgress } from '../data/zones.js';
 
 const OFFLINE_CAP_SEC  = 8 * 3600; // максимум засчитываемого офлайна
 const OFFLINE_MIN_SEC  = 60;       // ниже — не показываем экран возвращения
@@ -110,18 +111,7 @@ export function installSave(proto) {
       this.zoneWave      = data.zoneWave      ?? 1;
       this.globalWave    = data.globalWave     ?? (data.currentWave ?? 1);
       this.currentWave   = this.globalWave;
-      const defaultZones = {
-        forest:    { wavesCleared: 0, bossDefeated: false, unlocked: true  },
-        catacombs: { wavesCleared: 0, bossDefeated: false, unlocked: false },
-        volcano:   { wavesCleared: 0, bossDefeated: false, unlocked: false },
-        skyfort:   { wavesCleared: 0, bossDefeated: false, unlocked: false },
-        abyss:     { wavesCleared: 0, bossDefeated: false, unlocked: false },
-      };
-      // Мерж: каждая зона отдельно, чтобы новые поля не терялись при расширении
-      this.zonesProgress = {};
-      for (const [id, def] of Object.entries(defaultZones)) {
-        this.zonesProgress[id] = { ...def, ...(data.zonesProgress?.[id] ?? {}) };
-      }
+      this.zonesProgress = createZonesProgress(data.zonesProgress);
 
       // Зеркало Теней — загрузка постоянных данных
       this.souls       = data.souls       ?? 0;

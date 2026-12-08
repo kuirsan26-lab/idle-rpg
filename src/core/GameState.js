@@ -8,7 +8,7 @@ import { generateItem, SELL_VALUE } from '../data/items.js';
 import { SKILLS_BY_BRANCH, SKILL_UPGRADES, SKILL_MAX_LEVEL, getSkillParams } from '../data/skills.js';
 import { installSave } from './GameStateSave.js';
 import { ACHIEVEMENTS } from '../data/achievements.js';
-import { ZONES_MAP, ZONE_IDS } from '../data/zones.js';
+import { ZONES_MAP, ZONE_IDS, createZonesProgress } from '../data/zones.js';
 
 const PRESTIGE_CLASSES = [...CLASS_MAP.values()].filter(cls => cls.prestige && cls.requires?.length);
 
@@ -151,13 +151,7 @@ export class GameState extends EventBus {
     this.currentZoneId = 'forest'; // текущая активная зона
     this.zoneWave      = 1;        // волна внутри зоны (1–20, 21 = финальный босс)
     this.globalWave    = 1;        // суммарные волны всех зон (для скейлинга мобов)
-    this.zonesProgress = {         // прогресс по каждой зоне
-      forest:    { wavesCleared: 0, bossDefeated: false, unlocked: true  },
-      catacombs: { wavesCleared: 0, bossDefeated: false, unlocked: false },
-      volcano:   { wavesCleared: 0, bossDefeated: false, unlocked: false },
-      skyfort:   { wavesCleared: 0, bossDefeated: false, unlocked: false },
-      abyss:     { wavesCleared: 0, bossDefeated: false, unlocked: false },
-    };
+    this.zonesProgress = createZonesProgress();
   }
 
   /** Все суммарные бонусы от класса */
@@ -427,13 +421,7 @@ export class GameState extends EventBus {
     this.zoneWave    = startWave;
     this.globalWave  = startWave;
     this.currentZoneId = 'forest';
-    this.zonesProgress = {
-      forest:    { wavesCleared: 0, bossDefeated: false, unlocked: true  },
-      catacombs: { wavesCleared: 0, bossDefeated: false, unlocked: false },
-      volcano:   { wavesCleared: 0, bossDefeated: false, unlocked: false },
-      skyfort:   { wavesCleared: 0, bossDefeated: false, unlocked: false },
-      abyss:     { wavesCleared: 0, bossDefeated: false, unlocked: false },
-    };
+    this.zonesProgress = createZonesProgress();
 
     // Стартовое золото из магазина престижа
     let startGold = 0;
@@ -741,7 +729,7 @@ export class GameState extends EventBus {
     if (isBossWave) {
       this.completeZone(zone.id);
       const nextZoneId = ZONE_IDS[ZONE_IDS.indexOf(zone.id) + 1];
-      if (nextZoneId) this.enterZone(nextZoneId);
+      if (nextZoneId) this.enterZone(nextZoneId, { automatic: true });
       else this.zoneWave = 1;
     } else {
       const progress = this.zonesProgress[zone.id];
@@ -760,11 +748,11 @@ export class GameState extends EventBus {
    * Сбрасывает zoneWave в 1.
    * @returns {boolean} успех
    */
-  enterZone(zoneId) {
+  enterZone(zoneId, { automatic = false } = {}) {
     if (!this.zonesProgress[zoneId]?.unlocked) return false;
     this.currentZoneId = zoneId;
     this.zoneWave = 1;
-    this.emit('zone:entered', { zoneId });
+    this.emit('zone:entered', { zoneId, automatic });
     return true;
   }
 
@@ -861,13 +849,7 @@ GameState.prototype.endRun = function() {
   this.zoneWave    = startWave;
   this.globalWave  = startWave;
   this.currentZoneId = 'forest';
-  this.zonesProgress = {
-    forest:    { wavesCleared: 0, bossDefeated: false, unlocked: true  },
-    catacombs: { wavesCleared: 0, bossDefeated: false, unlocked: false },
-    volcano:   { wavesCleared: 0, bossDefeated: false, unlocked: false },
-    skyfort:   { wavesCleared: 0, bossDefeated: false, unlocked: false },
-    abyss:     { wavesCleared: 0, bossDefeated: false, unlocked: false },
-  };
+  this.zonesProgress = createZonesProgress();
 
   let startGold = 0;
   if (this.getPrestigeRank('startGold1')) startGold += 1_000;

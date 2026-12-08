@@ -63,3 +63,12 @@ export const ZONES = [
 
 export const ZONES_MAP = new Map(ZONES.map(z => [z.id, z]));
 export const ZONE_IDS  = ZONES.map(z => z.id);
+
+export function createZonesProgress(saved = {}) {
+  return Object.fromEntries(ZONES.map(({ id, unlocked }) => [id, {
+    wavesCleared: 0,
+    bossDefeated: false,
+    unlocked: Boolean(unlocked),
+    ...saved?.[id],
+  }]));
+}

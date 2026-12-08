@@ -1,0 +1,145 @@
+.wm-biome-effects, .wm-biome-overlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.wm-landmark, .wm-fx { position: absolute; translate: -50% -50%; }
+.wm-landmark {
+  border-radius: 50%;
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--wm-biome-light) 29%, transparent), transparent 70%);
+  opacity: 0;
+  mix-blend-mode: screen;
+  transition: opacity .2s ease;
+}
+.wm-biome-overlay[data-preview] .wm-landmark { opacity: 1; }
+
+@media (any-hover: hover) {
+  .wm-landmark { pointer-events: auto; }
+}
+
+.wm-fx { display: none; }
+.wm-biome-overlay[data-preview] .wm-fx { display: block; }
+
+.wm-fx-moon, .wm-fx-torch, .wm-fx-lava, .wm-fx-portal {
+  opacity: .8;
+  mix-blend-mode: screen;
+  background: radial-gradient(ellipse, var(--wm-fx-core) 0%, var(--wm-fx-halo) 28%, transparent 70%);
+  animation: wm-breathe var(--wm-fx-duration) ease-in-out var(--wm-fx-delay) infinite alternate;
+}
+.wm-fx-moon {
+  width: 8%;
+  height: 11%;
+  --wm-fx-core: #e1ff9fb3;
+  --wm-fx-halo: #b7ff5f66;
+  --wm-fx-duration: 2.4s;
+}
+.wm-fx-torch {
+  width: 4%;
+  height: 9%;
+  --wm-fx-core: #fff0ae;
+  --wm-fx-halo: #ff8419a3;
+  --wm-fx-duration: .65s;
+  animation-timing-function: steps(4, end);
+}
+.wm-fx-lava {
+  width: 13%;
+  height: 22%;
+  rotate: -8deg;
+  --wm-fx-core: #ffb638bf;
+  --wm-fx-halo: #ff4d157f;
+  --wm-fx-duration: 1.4s;
+}
+.wm-fx-portal {
+  width: 13%;
+  height: 19.5%;
+  --wm-fx-core: #f5b0ffb3;
+  --wm-fx-halo: #a826edb3;
+  --wm-fx-duration: 1.7s;
+}
+.wm-fx-portal::after {
+  content: '';
+  position: absolute;
+  inset: 15%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 25deg, transparent 0 65deg, #f3bbff95 85deg, transparent 109deg);
+  mask-image: radial-gradient(ellipse, transparent 20%, #000 44%, transparent 69%);
+  animation: wm-rotate 5s linear infinite;
+}
+@keyframes wm-breathe {
+  0%, 28% { opacity: .35; transform: scale(.85); }
+  51% { opacity: .95; transform: scale(1.13, 1.07); }
+  76% { opacity: .55; transform: scale(.93, 1.03); }
+  100% { opacity: .85; transform: scale(1.08); }
+}
+@keyframes wm-rotate { to { rotate: 360deg; } }
+
+.wm-fx-cloud, .wm-fx-mist, .wm-fx-dust {
+  width: var(--wm-drift-width);
+  height: var(--wm-drift-height);
+  background:
+    radial-gradient(ellipse at 29% 56%, var(--wm-drift-color), transparent 32%),
+    radial-gradient(ellipse at 55% 40%, var(--wm-drift-color), transparent 32%),
+    radial-gradient(ellipse at 73% 59%, var(--wm-drift-color), transparent 35%);
+  mix-blend-mode: screen;
+  animation: wm-drift var(--wm-drift-time) linear var(--wm-fx-delay) infinite;
+}
+.wm-fx-cloud {
+  --wm-drift-width: 23%;
+  --wm-drift-height: 13%;
+  --wm-drift-color: #d3b4ff9b;
+  --wm-drift-time: 4s;
+}
+.wm-fx-mist {
+  --wm-drift-width: 20%;
+  --wm-drift-height: 7%;
+  --wm-drift-color: #b9f46a80;
+  --wm-drift-time: 3.2s;
+}
+.wm-fx-dust {
+  --wm-drift-width: 17%;
+  --wm-drift-height: 5%;
+  --wm-drift-color: #fdc17c83;
+  --wm-drift-time: 2.5s;
+}
+@keyframes wm-drift {
+  from { opacity: 0; transform: translateX(-36%); }
+  25%, 70% { opacity: .84; }
+  to { opacity: 0; transform: translateX(36%); }
+}
+
+.wm-fx-fireflies, .wm-fx-embers, .wm-fx-snow, .wm-fx-bubbles, .wm-fx-arcane, .wm-fx-crystal { color: var(--wm-biome-light); }
+.wm-fx-fireflies::before, .wm-fx-embers::before, .wm-fx-snow::before,
+.wm-fx-bubbles::before, .wm-fx-arcane::before, .wm-fx-crystal::before {
+  content: '';
+  display: block;
+  width: 3px;
+  height: 3px;
+  background: currentColor;
+  box-shadow: 9px -5px, -13px 10px, 22px 15px, -26px -15px, -1px 22px;
+  filter: drop-shadow(0 0 3px currentColor);
+  animation: wm-sparks 2s linear var(--wm-fx-delay) infinite;
+}
+.wm-fx-embers { color: #ffaa45; }
+.wm-fx-snow { color: #daedff; }
+.wm-fx-snow::before { animation-direction: reverse; animation-duration: 2.7s; box-shadow: 19px -5px, -24px 12px, 42px 18px, -43px -17px, -5px 25px; }
+.wm-fx-bubbles::before { border: 1px solid currentColor; border-radius: 50%; width: 5px; height: 5px; background: transparent; }
+.wm-fx-fireflies::before { border-radius: 50%; animation-duration: 3.1s; }
+.wm-fx-arcane::before { animation-duration: 1.4s; rotate: 45deg; }
+.wm-fx-crystal::before {
+  width: 10px;
+  height: 10px;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: wm-breathe 1s ease-in-out var(--wm-fx-delay) infinite alternate;
+}
+@keyframes wm-sparks {
+  0% { opacity: .12; transform: translate(-8px, 13px); }
+  32%, 62% { opacity: .9; }
+  to { opacity: 0; transform: translate(11px, -24px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wm-landmark { transition: none; }
+  .wm-fx, .wm-fx::before, .wm-fx::after { animation: none; }
+}
