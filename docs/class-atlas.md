@@ -10,6 +10,16 @@
 - [ClassTreeGraph.js](../src/ui/ClassTreeGraph.js) показывает по 48 классов на страницу. Поиск работает по русским именам и считает «е» и «ё» эквивалентными. На карте выбранный результат сохраняет приглушённый контекст соседних классов. Фильтры по ветке, тиру, престижу и статусу можно сочетать. Избранное хранится в браузере в ключе `idle_rpg_class_favorites`.
 - Поиск и маршрут показывают имена закрытых классов. Описание и бонусы доступны для известных и следующих классов. Обычные связи берутся из `parent`, дополнительные требования престижа — из `requires`. Для портрета используется текущий игровой образ или образ предка из `heroArt.js`. Изучение проходит через `GameState.canUnlockClass()` и `GameState.changeClass()`.
 - Престижные классы обозначены золотыми ромбами. Карточка показывает прогресс по обязательным классам из `requires`, связывает их с карточками и выделяет сиреневым пунктиром на карте. После перехода по требованию можно вернуться к исходному престиж-классу кнопкой над карточкой.
+- Фильтр «Открытые» объединяет `discoveredClasses` с классами текущего забега из `unlockedClasses` и текущим классом. История сохраняется после завершения забега. В списке и карточке прошлая история помечается как «Открыт ранее», а карта отмечает ранее изученные узлы зелёной галочкой.
+- Обычные линии имеют одну яркость для всех тиров. В густых участках обзор прореживает перекрывающиеся линии по экранным ячейкам. При приближении связи становятся различимы. Золотая линия обозначает выбранный путь, сиреневый пунктир — требование престижа. Для текущего класса с полной историей забега путь следует порядку `unlockedClasses`, включая альтернативный вход в престиж-класс.
+
+## Фон атласа
+
+[class-atlas-nebula.jpg](../public/backgrounds/class-atlas-nebula.jpg) создан встроенным ImageGen без входных изображений. Исходный PNG 1536 × 1024 экспортирован в JPEG с качеством 92. [Стили атласа](../src/ui/classAtlas.css) вписывают фон в область карты. Фоновые звёзды и все связи рисуются поверх него в Canvas. При замене фона проверь, что тонкие линии и зелёные галочки читаются и в общем обзоре, и при приближении.
+
+```text
+Create a landscape background texture for a dark fantasy RPG's interactive class-constellation atlas, wide approximately 3:2. An ink-black and deep midnight-indigo starfield with sparse subtly pixelated fine pinprick stars, a large wispy nebula feathering diagonally from the upper left to the upper middle, and faint violet-blue clouds drifting along the lower and right edges. Hand-crafted pixel-art atmosphere with restrained charcoal-blue, dusky plum and cool muted teal; a few soft warm distant highlights on the periphery, broad dark negative space in the middle and across the width for an overlaid colored tree of classes. Strong contrast suitable for small glowing colored nodes, polished dark-fantasy game art, fine grain and subtle earthy purple tones. The nebula should be clearly visible on a dark screen and softly diffuse. No terrestrial landscape, objects, planets, giant stars or flares, sections, characters, diagrams, connecting lines, interface, lettering, compass, labels or watermarks.
+```
 
 ## Проверки при изменении
 
@@ -17,3 +27,4 @@
 2. Найди класс X тира из списка, открой карточку, добавь в избранное и проверь фильтр после перезагрузки. Открой престиж-класс с несколькими требованиями, проверь отметки открытия, переход к каждой карточке и возврат назад.
 3. Проверь доступный и закрытый класс. При изучении должны обновиться золотой баланс, текущая профессия и её образ.
 4. Открой карту на десктопе и телефоне. Проверь выбор узла, приближение, перемещение и возврат к обзору. Сделай сборку.
+5. Проверь «Открытые» после завершения забега и для престиж-класса с альтернативным предшественником. Сверь метки и счётчик с сохранением. Открывшиеся в прежнем забеге профессии должны иметь возможность повторного изучения при выполненных требованиях.

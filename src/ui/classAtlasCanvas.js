@@ -216,7 +216,9 @@ export class ClassAtlasCanvas {
   }
 
   draw() {
-    const { visible, context, selected, current, activePath, available } = this.data;
+    const { visible, context, selected, current, path, available, opened } = this.data;
+    const activePath = new Set(path);
+    const activeParents = new Map(path.slice(1).map((id, index) => [id, path[index]]));
     const canvas = this.canvas;
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
@@ -228,45 +230,49 @@ export class ClassAtlasCanvas {
     const px = node => (node.x - this.cx) * sx + w / 2;
     const py = node => (node.y - this.cy) * sy + h / 2;
     const edges = new Map();
-    const distantEdges = new Map();
     const highlight = new Path2D();
     const prestige = new Path2D();
     const zoomDetail = Math.log2(this.zoom);
     const near = 55;
     const sparse = visible.size > 280 && this.zoom < 3;
+    const crowded = new Map();
     for (const node of this.nodes) {
       const { id, parent, color } = node;
       if (!parent || !visible.has(id) || !visible.has(parent.id)) continue;
-      const strong = activePath.has(id);
-      const distant = node.cls.depth > 5;
-      if (sparse && distant && !strong && node.sample > .24 * this.zoom) continue;
+      const strong = activeParents.get(id) === parent.id;
       const [x0, y0, x1, y1] = [px(parent), py(parent), px(node), py(node)];
       if (Math.max(x0, x1) < -near || Math.min(x0, x1) > w + near ||
           Math.max(y0, y1) < -near || Math.min(y0, y1) > h + near) continue;
-      const group = distant ? distantEdges : edges;
-      const path = strong ? highlight : (group.get(color) ?? new Path2D());
+      if (!strong && visible.size > 280) {
+        const key = Math.floor(x1 / 8) + ',' + Math.floor(y1 / 6);
+        const count = crowded.get(key) ?? 0;
+        if (count >= 2) continue;
+        crowded.set(key, count + 1);
+      }
+      const path = strong ? highlight : (edges.get(color) ?? new Path2D());
       const mid = (x0 + x1) / 2;
       path.moveTo(x0, y0);
       path.bezierCurveTo(mid, y0, mid, y1, x1, y1);
-      if (!strong) group.set(color, path);
+      if (!strong) edges.set(color, path);
+    }
+    const connect = (line, source, target) => {
+      const x0 = px(source);
+      const x1 = px(target);
+      const mid = (x0 + x1) / 2;
+      line.moveTo(x0, py(source));
+      line.bezierCurveTo(mid, py(source), mid, py(target), x1, py(target));
+    };
+    for (const [id, sourceId] of activeParents) {
+      const step = this.byId.get(id);
+      if (step.parent?.id !== sourceId) connect(highlight, this.byId.get(sourceId), step);
     }
     const target = this.byId.get(selected);
     for (const sourceId of target?.cls.requires ?? []) {
       const source = this.byId.get(sourceId);
-      if (!source) continue;
-      const x0 = px(source);
-      const x1 = px(target);
-      const mid = (x0 + x1) / 2;
-      prestige.moveTo(x0, py(source));
-      prestige.bezierCurveTo(mid, py(source), mid, py(target), x1, py(target));
+      if (source && activeParents.get(selected) !== sourceId) connect(prestige, source, target);
     }
     ctx.lineWidth = .55 + zoomDetail * .23;
-    ctx.globalAlpha = .17;
-    for (const [color, path] of distantEdges) {
-      ctx.strokeStyle = color;
-      ctx.stroke(path);
-    }
-    ctx.globalAlpha = .47;
+    ctx.globalAlpha = .45;
     for (const [color, path] of edges) {
       ctx.strokeStyle = color;
       ctx.stroke(path);
@@ -294,7 +300,7 @@ export class ClassAtlasCanvas {
       const y = py(node);
       if (x < -near || x > w + near || y < -near || y > h + near) continue;
       if (node.cls.depth < 3 || node.id === selected || node.id === current || node.id === this.hovered ||
-          available.has(node.id) || activePath.has(node.id) || node.cls.prestige || prerequisites.has(node.id)) {
+          available.has(node.id) || activePath.has(node.id) || node.cls.prestige || opened.has(node.id) || prerequisites.has(node.id)) {
         prominent.push({ node, x, y });
         continue;
       }
@@ -333,8 +339,9 @@ export class ClassAtlasCanvas {
       const major = special || node.cls.depth < 2 || hovered;
       const color = PRESTIGE_COLORS[node.cls.prestige] ?? (special ? '#ffd18a' : prerequisites.has(node.id) ? '#efb1ff' : node.color);
       const radius = (major ? 16 : node.cls.prestige ? 11 : 7) + zoomDetail * (major ? 2.8 : 2);
-      this.medallion(ctx, node, x, y, radius, color, special || hovered, context.has(node.id) && !major);
-      if (major || prerequisites.has(node.id) || (this.zoom >= 4 && (activePath.has(node.id) || node.cls.prestige))) {
+      const known = node.id !== current && opened.has(node.id);
+      this.medallion(ctx, node, x, y, radius, color, special || hovered, context.has(node.id) && !major, known);
+      if (major || known || prerequisites.has(node.id) || (this.zoom >= 4 && (activePath.has(node.id) || node.cls.prestige))) {
         labels.push({ node, x, y, radius, color });
       }
       this.hits.unshift({ id: node.id, x, y, radius: radius + 6 });
@@ -344,7 +351,7 @@ export class ClassAtlasCanvas {
     for (const { node, x, y, radius, color } of labels.reverse()) {
       this.label(ctx, node.cls.name, x, y, radius, color, w, h, occupied);
     }
-    this.drawOverview(visible, selected);
+    this.drawOverview(visible, selected, opened);
   }
 
   drawStars(ctx, w, h) {
@@ -361,7 +368,7 @@ export class ClassAtlasCanvas {
     ctx.globalAlpha = 1;
   }
 
-  medallion(ctx, node, x, y, radius, color, focused, muted) {
+  medallion(ctx, node, x, y, radius, color, focused, muted, known) {
     const { prestige } = node.cls;
     ctx.globalAlpha = muted ? .46 : 1;
     ctx.fillStyle = prestige ? '#382014' : '#170f1d';
@@ -389,6 +396,20 @@ export class ClassAtlasCanvas {
     ctx.textBaseline = 'middle';
     ctx.font = 'bold ' + Math.round(radius * 1.1) + 'px Georgia, serif';
     ctx.fillText(prestige > 1 ? '❖' : prestige ? '✦' : BRANCH_ICONS[node.cls.branch] ?? '◆', x, y + 1);
+    if (known) {
+      const offset = radius * .78;
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#172d23';
+      ctx.strokeStyle = '#b7e5a1';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(x + offset, y - offset, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#c9f3ad';
+      ctx.font = 'bold 8px system-ui, sans-serif';
+      ctx.fillText('✓', x + offset, y - offset + .25);
+    }
   }
 
   label(ctx, text, x, y, radius, color, viewWidth, viewHeight, occupied) {
@@ -411,7 +432,7 @@ export class ClassAtlasCanvas {
     ctx.fillText(text, left + 10, top + 12, width - 20);
   }
 
-  drawOverview(visible, selected) {
+  drawOverview(visible, selected, opened) {
     const overview = this.overview;
     const w = overview.clientWidth;
     const h = overview.clientHeight;
@@ -419,9 +440,10 @@ export class ClassAtlasCanvas {
     const ctx = this.context(overview);
     for (const node of this.nodes) {
       if (!visible.has(node.id)) continue;
-      ctx.globalAlpha = node.id === selected || node.cls.depth < 4 ? .88 : .43;
-      ctx.fillStyle = node.id === selected ? '#ffda8c' : PRESTIGE_COLORS[node.cls.prestige] ?? node.color;
-      const size = node.cls.prestige ? 2.5 : 1.5;
+      const known = opened.has(node.id);
+      ctx.globalAlpha = node.id === selected || known || node.cls.depth < 4 ? .88 : .43;
+      ctx.fillStyle = node.id === selected ? '#ffda8c' : known ? '#c9f3ad' : PRESTIGE_COLORS[node.cls.prestige] ?? node.color;
+      const size = node.cls.prestige || known ? 2.5 : 1.5;
       ctx.fillRect(node.x * w, node.y * h, size, size);
     }
     ctx.globalAlpha = 1;

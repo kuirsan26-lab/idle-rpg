@@ -112,11 +112,8 @@
 .ca-map {
   position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden;
   background:
-    radial-gradient(ellipse at 48% 45%, transparent 36%, #0b0816c9),
-    radial-gradient(ellipse at 80% 75%, #3b1a6244, transparent 56%),
-    radial-gradient(ellipse at 68% 32%, #194e5548, transparent 54%),
-    linear-gradient(180deg, #090a16a1, #0811177a 65%, #07070fd4),
-    url('/backgrounds/arena_forest.jpg') center / cover no-repeat;
+    radial-gradient(ellipse at 49% 45%, transparent 42%, #0b081660),
+    url('/backgrounds/class-atlas-nebula.jpg') center / cover no-repeat #0b0c19;
 }
 .ca-map::after {
   content: '';
@@ -144,6 +141,7 @@
   color: var(--ca-muted); font-size: 12px; pointer-events: none; text-shadow: 0 1px 5px #000;
 }
 .ca-key-current, .ca-key-path { color: #ffce86; }
+.ca-key-opened { color: #c9f3ad; }
 .ca-key-prestige { color: #ffe2a1; }
 .ca-key-requirement { color: #efb1ff; }
 .ca-map-empty {
@@ -168,6 +166,7 @@
 .ca-row[data-prestige] i { color: #ffce84; text-shadow: 0 0 8px #ed9236; }
 .ca-row-prestige { display: inline-block; margin-left: 4px; color: #e8bc78; font-size: 11px; }
 .ca-row small, .ca-no-rows { color: var(--ca-muted); }
+.ca-row[data-opened] small { color: #c9e6a8; }
 .ca-no-rows { padding: 10px; }
 
 .ca-info { display: flex; flex-direction: column; border-left: 1px solid var(--ca-line); }
@@ -275,7 +274,7 @@
   .ca-side { border: 0; padding: 6px; overflow: visible; }
   .ca-branches { display: flex; flex-wrap: wrap; }
   .ca-minimap { display: none; }
-  .ca-map { height: clamp(310px, 53dvh, 560px); flex: 0 0 auto; }
+  .ca-map { height: clamp(310px, 53dvh, 560px); flex: 0 0 auto; background-position: center, 39% center; }
   .ca-canvas { touch-action: pan-y; }
   .ca-layout[data-zoomed] .ca-canvas { touch-action: none; }
   .ca-map-key { font-size: 10px; gap: 6px; }

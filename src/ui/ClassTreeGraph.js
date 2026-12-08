@@ -117,7 +117,7 @@ export class ClassTreeGraph {
               <canvas class="ca-canvas" aria-hidden="true"></canvas>
               <div class="ca-map-count"><strong></strong><span>классов</span></div>
               <p class="ca-map-empty" hidden>По этим фильтрам классов нет.</p>
-              <div class="ca-map-key"><span class="ca-key-current">● Текущий</span><span class="ca-key-path">━ Путь класса</span><span class="ca-key-prestige">❖ Престиж</span><span class="ca-key-requirement">⋯ Связь престижа</span></div>
+              <div class="ca-map-key"><span class="ca-key-current">● Текущий</span><span class="ca-key-opened">✓ Открыт</span><span class="ca-key-path">━ Выбранный путь</span><span class="ca-key-prestige">❖ Престиж</span><span class="ca-key-requirement">⋯ Требование</span></div>
             </section>
             <section class="ca-list" aria-label="Список классов" hidden>
               <header><span class="ca-total" role="status"></span>
@@ -266,8 +266,9 @@ export class ClassTreeGraph {
   }
 
   _updateProgress() {
-    const current = this.state.currentClass;
-    this.opened = new Set([...getAncestors(current), ...this.state.unlockedClasses]);
+    const { currentClass, unlockedClasses, discoveredClasses } = this.state;
+    this.runClasses = new Set([...unlockedClasses, currentClass]);
+    this.opened = new Set([...discoveredClasses, ...this.runClasses]);
     this.nextIds = new Set(this.state.getNextClassIds());
     this.available = new Set(this.state.getAvailableClasses());
     document.getElementById('class-tree-btn')?.classList.toggle('available-pulse', this.available.size > 0);
@@ -315,11 +316,12 @@ export class ClassTreeGraph {
     this.page = Math.max(0, Math.min(this.page, pages - 1));
     this.dialog.querySelector('.ca-total').textContent = 'Найдено: ' + number.format(rows.length);
     this.list.innerHTML = rows.slice(this.page * PAGE_SIZE, (this.page + 1) * PAGE_SIZE).map(cls => `
-      <button type="button" class="ca-row" data-class-id="${cls.id}" aria-pressed="${this.selected === cls.id}" ${cls.prestige ? 'data-prestige' : ''}
+      <button type="button" class="ca-row" data-class-id="${cls.id}" aria-pressed="${this.selected === cls.id}"
+        ${this.opened.has(cls.id) ? 'data-opened' : ''} ${cls.prestige ? 'data-prestige' : ''}
         style="--ca-branch:${BRANCH_COLORS[cls.branch]}">
         <i aria-hidden="true">${cls.prestige ? '❖' : BRANCH_ICONS[cls.branch]}</i><strong>${cls.name}
           ${cls.prestige ? `<span class="ca-row-prestige">Престиж ${TIERS[cls.prestige]}</span>` : ''}</strong>
-        <small>${TIERS[cls.depth]} · ${this._statusLabel(cls.id)}</small>
+        <small>${TIERS[cls.depth]} · ${this.opened.has(cls.id) && cls.id !== this.state.currentClass ? '✓ ' : ''}${this._statusLabel(cls.id)}</small>
       </button>`).join('') || '<p class="ca-no-rows">По этим фильтрам классов нет.</p>';
     this.list.scrollTop = 0;
     this.dialog.querySelector('.ca-pages span').textContent = (this.page + 1) + ' / ' + pages;
@@ -340,7 +342,8 @@ export class ClassTreeGraph {
 
   _statusLabel(id) {
     if (id === this.state.currentClass) return 'Текущий';
-    if (this.opened.has(id)) return 'Открыт';
+    if (this.runClasses.has(id)) return 'Открыт';
+    if (this.opened.has(id)) return 'Открыт ранее';
     if (this.available.has(id)) return 'Доступен';
     return 'Закрыт';
   }
@@ -348,16 +351,22 @@ export class ClassTreeGraph {
   _renderSelected() {
     const cls = CLASS_MAP.get(this.selected);
     const ancestors = getAncestors(cls.id);
+    const recorded = [...this.runClasses].filter(id => id !== cls.id).concat(cls.id);
+    const hasRunPath = cls.id === this.state.currentClass && recorded.length > 1 && recorded.slice(1).every((id, i) => {
+      const step = CLASS_MAP.get(id);
+      return step?.parent === recorded[i] || step?.requires?.includes(recorded[i]);
+    });
+    const path = hasRunPath ? recorded : ancestors;
     const branchName = CLASS_MAP.get(cls.branch)?.name;
     const favorite = this.favorites.has(cls.id);
     const color = BRANCH_COLORS[cls.branch] ?? '#ffcd90';
-    this.path.innerHTML = '<span>Путь классов</span>' + ancestors.map(id => `
+    this.path.innerHTML = (hasRunPath ? '<span>Путь забега</span>' : '<span>Путь классов</span>') + path.map(id => `
       <button type="button" data-class-id="${id}" ${id === cls.id ? 'aria-current="true"' : ''}
         ${CLASS_MAP.get(id).prestige ? 'data-prestige' : ''}>${CLASS_MAP.get(id).name}</button>`).join('');
     this.path.scrollLeft = this.path.scrollWidth;
     if (this.view === 'atlas') {
       const visible = new Set(this.matches.map(item => item.id));
-      for (const id of ancestors) visible.add(id);
+      for (const id of path) visible.add(id);
       for (const requirementId of cls.requires ?? []) {
         for (const id of getAncestors(requirementId)) visible.add(id);
       }
@@ -371,13 +380,13 @@ export class ClassTreeGraph {
       }
       this.graph.setData({
         visible, context, selected: cls.id, current: this.state.currentClass,
-        activePath: new Set(ancestors), available: this.available,
+        path, available: this.available, opened: this.opened,
       });
     }
 
     const art = cls.id === this.state.currentClass ? this.state.getHeroArt() : getHeroArt(cls.id);
     const children = CHILDREN_MAP.get(cls.id);
-    const known = this.opened.has(cls.id) || this.state.discoveredClasses.has(cls.id) || this.nextIds.has(cls.id);
+    const known = this.opened.has(cls.id) || this.nextIds.has(cls.id);
     this.info.parentElement.toggleAttribute('data-prestige', !!cls.prestige);
     this.info.innerHTML = `
       ${this.requirementOrigin ? `<button type="button" class="ca-return-class" data-return-class
@@ -474,7 +483,7 @@ export class ClassTreeGraph {
       const progress = this.info.querySelector('.ca-prereq-progress');
       if (progress) progress.textContent = completed + ' / ' + prerequisites.length;
     }
-    if (this.opened.has(cls.id)) {
+    if (this.runClasses.has(cls.id)) {
       this.learn.innerHTML = cls.id === currentClass ? '<p>Текущий класс</p>' : '<p>Класс открыт</p>';
       return;
     }
