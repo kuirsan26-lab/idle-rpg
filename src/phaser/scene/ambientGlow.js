@@ -21,8 +21,11 @@ export const ARENA_LIGHTS = {
     warm(.238, .527, .055, .074, .36), warm(.316, .532, .043, .065, .29),
     warm(.786, .527, .058, .078, .36), cool(.505, .43, .14, .15, .12),
   ],
-  arena_volcano: [[.885, .408, .17, .15, ...lava, .31, .29], [.095, .47, .12, .115, ...lava, .22, .27],
-    [.595, .485, .19, .071, ...lava, .13, .18]],
+  arena_volcano: [
+    [.901, .326, .142, .175, ...lava, .30, .32], [.824, .466, .177, .13, ...lava, .39, .33],
+    [.12, .479, .138, .128, ...lava, .32, .32], [.600, .489, .106, .09, ...lava, .22, .27],
+    [.772, .534, .26, .051, ...lava, .22, .21],
+  ],
   arena_skyfort: [warm(.041, .433, .104, .12), warm(.969, .442, .095, .105), cool(.678, .31, .175, .104)],
   arena_abyss: [[.54, .452, .175, .115, ...violet, .25, .24],
     [.11, .562, .145, .10, ...ember, .24, .29], [.918, .551, .138, .099, ...ember, .22, .24]],
@@ -33,9 +36,13 @@ export const PORTAL_LIGHTS = [[.50, .60, .166, .35, ...violet, .31, .23],
 
 const glFloat = value => value.toFixed(3);
 
-export function glowFragment(lights, varyingName, uv) {
+export function glowFragment(lights, varyingName, uv, details = '') {
   return `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 varying vec2 ${varyingName};
 uniform float uTime;
 uniform float uOpacity;
@@ -48,11 +55,14 @@ vec4 lightAt(vec2 uv, vec2 center, vec2 radius, vec3 color, float power, float f
   return vec4(color * alpha, alpha);
 }
 
+${details}
+
 void main() {
   vec2 uv = ${uv};
   vec4 glow = vec4(0.0);
   ${lights.map(([x, y, rx, ry, r, g, b, strength, flicker], index) =>
     `glow += lightAt(uv, vec2(${[x, y].map(glFloat)}), vec2(${[rx, ry].map(glFloat)}), vec3(${[r, g, b].map(glFloat)}), ${glFloat(strength)}, ${glFloat(flicker)}, ${glFloat(index * 2.71)});`).join('\n  ')}
+  ${details ? 'glow += ambientDetails(uv);' : ''}
   gl_FragColor = glow * uOpacity;
 }
 `;

@@ -6,6 +6,7 @@
 import Phaser from 'phaser';
 import { ARENA_HEIGHT, ARENA_WIDE_WIDTH, ARENA_WORLD_WIDTH } from './arenaSize.js';
 import { ARENA_LIGHTS, glowFragment } from './ambientGlow.js';
+import { VOLCANO_ATMOSPHERE } from './volcanoAtmosphere.js';
 
 const SCENE_W = ARENA_WORLD_WIDTH;
 const SCENE_H = ARENA_HEIGHT;
@@ -41,9 +42,10 @@ export function installBackground(proto) {
     const lights = ARENA_LIGHTS[key];
     if (!lights || this.renderer.type !== Phaser.WEBGL || this._arenaMotion.matches) return;
     try {
+      const details = key === 'arena_volcano' ? VOLCANO_ATMOSPHERE : '';
       this._pendingArenaGlow = this.add.shader({
         name: `ambient-${key}`,
-        fragmentSource: glowFragment(lights, 'outTexCoord', 'vec2(outTexCoord.x, 1.0 - outTexCoord.y)'),
+        fragmentSource: glowFragment(lights, 'outTexCoord', 'vec2(outTexCoord.x, 1.0 - outTexCoord.y)', details),
         setupUniforms: setUniform => {
           setUniform('uTime', this.time.now / 1000);
           setUniform('uOpacity', this._bgImage.alpha);
