@@ -1,6 +1,6 @@
 // Области исходной иллюстрации 900×1125.
-const CAPE = { x: 122, y: 686, width: 152, height: 192 };
-const CAPE_ATLAS = '/sprites/heroes/warrior_portrait_cape.png';
+const CAPE = { x: 122, y: 686, width: 152, height: 192, file: 'warrior_portrait_cape.png' };
+const FIRE = { x: 750, y: 369, width: 148, height: 173, file: 'warrior_portrait_fire.png' };
 const ARMOR = { x: 297, y: 400, width: 308, height: 226 };
 const SWORD = { x: 357, y: 671, width: 85, height: 306 };
 const FRAME_INTERVAL = 1000 / 16;
@@ -9,79 +9,71 @@ const LOOP_FRAMES = 120;
 // Время в секундах и номер кадра. Два порыва используют один лист.
 const CAPE_CUES = [[0, 0], [1.02, 1], [1.26, 2], [1.66, 3], [2.03, 0],
   [4.1, 1], [4.35, 3], [4.72, 0]];
-// Время в секундах и сила отсвета.
-const FIRE_CUES = [[0, .28], [.95, .25], [1.18, .8], [1.41, .38], [2.22, .45], [2.53, 1],
-  [2.82, .35], [3.85, .3], [4.25, .64], [4.53, .42], [5.37, .82], [5.65, .25], [6.8, .36], [7.5, .28]];
-
-function sampleCues(cues, time) {
-  const end = cues.findIndex(([at]) => at > time);
-  const [startTime, startValue] = cues[end - 1];
-  const [endTime, endValue] = cues[end];
-  const t = (time - startTime) / (endTime - startTime);
-  return startValue + (endValue - startValue) * t * t * (3 - 2 * t);
-}
+// Покой, подъём, вспышка, спад. Индексы совпадают с кадрами пламени.
+const FIRE_FRAMES = [0, 0, 1, 1, 2, 2, 3, 3, 1, 3, 0, 0, 1, 2, 2, 3, 3, 1, 3, 0];
+const REFLECTIONS = [
+  { strength: .18, armorShift: -4, bladeCenter: 848, bladeLength: 80 },
+  { strength: .58, armorShift: 0, bladeCenter: 813, bladeLength: 105 },
+  { strength: 1.15, armorShift: 4, bladeCenter: 784, bladeLength: 125 },
+  { strength: .39, armorShift: 2, bladeCenter: 825, bladeLength: 90 },
+];
 
 function influence(x, y, centerX, centerY, radiusX, radiusY) {
   const distance = Math.min(1, Math.hypot((x - centerX) / radiusX, (y - centerY) / radiusY));
   return Math.cos(distance * Math.PI) * .5 + .5;
 }
 
-function readPatch(context, { x, y, width, height }) {
-  const source = context.getImageData(x, y, width, height);
-  const frame = context.createImageData(width, height);
-  frame.data.set(source.data);
-  return { x, y, width, height, source: source.data, frame };
+async function loadAtlas({ file, width, height }) {
+  const atlas = new Image();
+  atlas.src = `/sprites/heroes/${file}`;
+  try {
+    await atlas.decode();
+    return atlas.naturalWidth === width * 4 && atlas.naturalHeight === height ? atlas : null;
+  } catch {
+    return null;
+  }
 }
 
-function paintCape(context, image, atlas, frame) {
-  const { x, y, width, height } = CAPE;
+function paintAtlasFrame(context, image, atlas, { x, y, width, height }, frame) {
   context.drawImage(image, x, y, width, height, x, y, width, height);
   context.drawImage(atlas, frame * width, 0, width, height, x, y, width, height);
 }
 
-function armorMask(x, y) {
+function armorMask(x, y, { armorShift }) {
+  const litX = x - armorShift;
   return Math.max(
-    influence(x, y, 464, 429, 17, 26) * .75,
-    influence(x, y, 455, 556, 49, 41),
-    influence(x, y, 546, 541, 21, 21) * 1.2,
-    influence(x, y, 326, 520, 20, 17) * .65,
+    influence(x, y, 463, 429, 17, 26) * .75,
+    influence(litX, y, 455, 553, 43, 36),
+    influence(litX, y, 545, 541, 17, 20) * 1.2,
+    influence(x, y, 326, 520, 20, 17) * .48,
   );
 }
 
-function swordMask(x, y) {
+function swordMask(x, y, { bladeCenter, bladeLength }) {
   const edge = 410 + (y - 704) * .058;
   return Math.max(
     influence(x, y, 402, 686, 38, 6) * .7,
-    influence(x - edge, y, 0, 804, 7, 112) * 1.25,
+    influence(x - edge, y, 0, bladeCenter, 7, bladeLength) * 1.25,
   );
 }
 
-function prepareMetal(context, bounds, mask) {
-  const patch = readPatch(context, bounds);
-  const { x, y, width, height, source } = patch;
-  const weights = new Float32Array(width * height);
-  for (let row = 0; row < height; row++) {
-    for (let col = 0; col < width; col++) {
-      const i = row * width + col;
-      const r = source[i * 4];
-      const g = source[i * 4 + 1];
-      const b = source[i * 4 + 2];
-      const metal = Math.max(0, (g + b - 64) / 180);
-      weights[i] = mask(x + col, y + row) * metal * (1 - r / 310);
+function prepareMetalFrames(context, { x, y, width, height }, mask) {
+  const source = context.getImageData(x, y, width, height).data;
+  return REFLECTIONS.map(pose => {
+    const frame = context.createImageData(width, height);
+    frame.data.set(source);
+    for (let row = 0; row < height; row++) {
+      for (let col = 0; col < width; col++) {
+        const i = (row * width + col) * 4;
+        const metal = Math.max(0, (source[i + 1] + source[i + 2] - 64) / 180);
+        const light = mask(x + col, y + row, pose) * metal * (1 - source[i] / 310) * pose.strength;
+        frame.data[i] += light * 67;
+        frame.data[i + 1] += light * 43;
+        frame.data[i + 2] += light * 23;
+      }
     }
-  }
-  return { ...patch, weights };
-}
-
-function paintMetal(context, { x, y, source, frame, weights }, brightness) {
-  for (let i = 0; i < weights.length; i++) {
-    if (!weights[i]) continue;
-    const light = weights[i] * brightness;
-    frame.data[i * 4] = source[i * 4] + light * 67;
-    frame.data[i * 4 + 1] = source[i * 4 + 1] + light * 43;
-    frame.data[i * 4 + 2] = source[i * 4 + 2] + light * 23;
-  }
-  context.putImageData(frame, x, y);
+    return frame;
+  });
 }
 
 export function attachWarriorPortraitMotion(scene, image) {
@@ -93,7 +85,9 @@ export function attachWarriorPortraitMotion(scene, image) {
   scene.append(canvas);
 
   let capeAtlas;
+  let fireAtlas;
   let previousCape = -1;
+  let previousFire = -1;
   let armor;
   let sword;
   let startTime;
@@ -116,35 +110,36 @@ export function attachWarriorPortraitMotion(scene, image) {
       canvas.width = image.naturalWidth;
       canvas.height = image.naturalHeight;
       context.drawImage(image, 0, 0);
-      armor = prepareMetal(context, ARMOR, armorMask);
-      sword = prepareMetal(context, SWORD, swordMask);
+      armor = prepareMetalFrames(context, ARMOR, armorMask);
+      sword = prepareMetalFrames(context, SWORD, swordMask);
       canvas.dataset.ready = '';
     }
     startTime ??= now;
     const frame = Math.floor((now - startTime) / FRAME_INTERVAL) % LOOP_FRAMES;
     if (frame !== previousFrame) {
       const time = frame * FRAME_INTERVAL / 1000;
-      const light = sampleCues(FIRE_CUES, time);
       const cape = CAPE_CUES.findLast(([at]) => at <= time)[1];
       if (capeAtlas && cape !== previousCape) {
-        paintCape(context, image, capeAtlas, cape);
+        paintAtlasFrame(context, image, capeAtlas, CAPE, cape);
         previousCape = cape;
       }
-      paintMetal(context, armor, light);
-      paintMetal(context, sword, light);
+      const fire = fireAtlas ? FIRE_FRAMES[frame % FIRE_FRAMES.length] : 0;
+      if (fire !== previousFire) {
+        if (fireAtlas) paintAtlasFrame(context, image, fireAtlas, FIRE, fire);
+        context.putImageData(armor[fire], ARMOR.x, ARMOR.y);
+        context.putImageData(sword[fire], SWORD.x, SWORD.y);
+        previousFire = fire;
+      }
       previousFrame = frame;
     }
     request = requestAnimationFrame(paint);
   }
 
-  const atlas = new Image();
-  atlas.src = CAPE_ATLAS;
-  // Отсветы могут работать, даже если лист кадров временно недоступен.
-  atlas.decode().then(() => {
-    if (atlas.naturalWidth === CAPE.width * 4 && atlas.naturalHeight === CAPE.height) capeAtlas = atlas;
-  }).catch(() => {});
-  image.decode().then(() => {
-    if (!disposed && image.naturalWidth === 900 && image.naturalHeight === 1125) observer.observe(canvas);
+  Promise.all([image.decode(), loadAtlas(CAPE), loadAtlas(FIRE)]).then(([, cape, fire]) => {
+    if (disposed || image.naturalWidth !== 900 || image.naturalHeight !== 1125) return;
+    capeAtlas = cape;
+    fireAtlas = fire;
+    observer.observe(canvas);
   }).catch(() => canvas.remove());
 
   return () => {
