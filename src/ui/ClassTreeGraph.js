@@ -1,578 +1,498 @@
-/**
- * Class tree — horizontal DOM table (depth 1-5 eager, depth 6-10 lazy)
- * Replaces radial canvas graph for better readability.
- */
 import {
-  CLASS_MAP, BRANCH_COLORS,
+  ALL_CLASSES, CLASS_MAP, CHILDREN_MAP, BRANCH_COLORS,
   DEPTH_LEVEL_REQ, DEPTH_GOLD_COST, getAncestors, getCumulativeBonuses,
 } from '../data/classes.js';
+import { getHeroArt } from '../data/heroArt.js';
+import { ATLAS_BRANCHES, BRANCH_ICONS, ClassAtlasCanvas, MAX_ZOOM } from './classAtlasCanvas.js';
+import './classAtlas.css';
 
-// ── Depth column labels ────────────────────────────────────────────────────────
-const DEPTH_LABELS = ['', 'Начало', 'Ветка', 'Специализация', 'Путь', 'Мастерство'];
+const TIERS = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+const PAGE_SIZE = 48;
+const FAVORITES_KEY = 'idle_rpg_class_favorites';
+const number = new Intl.NumberFormat('ru');
+const compact = new Intl.NumberFormat('ru', { notation: 'compact', maximumFractionDigits: 1 });
+const plurals = new Intl.PluralRules('ru');
+const classCountLabel = count => ({ one: 'класс', few: 'класса' })[plurals.select(count)] ?? 'классов';
+const normalize = text => text.toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
+const searchNames = new Map(ALL_CLASSES.map(cls => [cls.id, normalize(cls.name)]));
+const bonusNames = {
+  atk: 'Урон', hp: 'Здоровье', def: 'Защита', spd: 'Скорость', crit: 'Шанс крита',
+  critDmg: 'Крит. урон', xpMult: 'Опыт', goldMult: 'Золото', dodge: 'Уворот',
+  lifesteal: 'Вампиризм', thorns: 'Шипы', magicShield: 'Маг. щит',
+  pierce: 'Пробитие', deathblow: 'Смерт. удар', poison: 'Яд', burn: 'Горение',
+};
 
-// ── Component ─────────────────────────────────────────────────────────────────
 export class ClassTreeGraph {
   constructor(state) {
-    this.state      = state;
-    this._nodeEls   = new Map(); // id → div
-    this._deepShown = false;
-    this._nextChoiceIds = new Set();
-    this._extraChoiceNodes = new Map();
-    this._filter    = 'all'; // 'all' | 'unlocked' | 'available'
-
-    this._buildOverlay();
-    this._buildTable();
-
-    this._unsubs = [
-      state.on('player:classChanged',    () => this._refreshNodes()),
-      state.on('player:goldChanged',     () => this._refreshNodes()),
-      state.on('player:levelUp',         () => this._refreshNodes()),
-      state.on('player:classDiscovered', () => this._refreshNodes()),
-    ];
-
-    window.game = window.game || {};
+    this.state = state;
+    this.favorites = this._loadFavorites();
+    this.branches = new Set();
+    this._build();
+    this.unsubs = ['player:classChanged', 'player:prestige', 'player:classDiscovered'].map(event =>
+      state.on(event, () => {
+        this._updateProgress();
+        if (this.dialog.open) this._render();
+      }));
+    for (const event of ['player:goldChanged', 'player:levelUp']) {
+      this.unsubs.push(state.on(event, () => {
+        const previous = this.available;
+        this._updateProgress();
+        if (!this.dialog.open) return;
+        if (previous.size !== this.available.size || [...this.available].some(id => !previous.has(id))) this._render();
+        else this._updateRequirements();
+      }));
+    }
+    window.game ??= {};
     window.game.openClassGraph = options => this.open(options);
-
-    this._updateBtnPulse();
+    this._updateProgress();
   }
 
   destroy() {
-    this._unsubs.forEach(u => u());
-    this._overlay?.remove();
+    this.unsubs.forEach(unsubscribe => unsubscribe());
+    this.graph?.destroy();
+    this.dialog.remove();
   }
 
-  // ── Overlay DOM ───────────────────────────────────────────────────────────
-  _buildOverlay() {
-    const el = document.createElement('div');
-    el.id = 'class-graph-overlay';
-    el.style.cssText = `
-      display:none;position:fixed;inset:0;z-index:200;
-      background:rgba(0,0,0,0.92);
-      display:none;flex-direction:column;
-    `;
+  _loadFavorites() {
+    try {
+      const ids = JSON.parse(localStorage.getItem(FAVORITES_KEY) ?? '[]');
+      return new Set(Array.isArray(ids) ? ids.filter(id => CLASS_MAP.has(id)) : []);
+    } catch {
+      return new Set();
+    }
+  }
 
-    // Header bar
-    const header = document.createElement('div');
-    header.style.cssText = `
-      display:flex;align-items:center;justify-content:space-between;
-      padding:12px 20px;border-bottom:1px solid #3a1a1a;
-      background:linear-gradient(180deg,#12060a,#0d0510);
-      flex-shrink:0;
-    `;
-    const title = document.createElement('div');
-    title.style.cssText = 'font-size:15px;font-family:var(--font-heading,Cinzel,serif);color:#e8d5b7;letter-spacing:2px;';
-    title.textContent = '🌿 Дерево Классов';
+  _build() {
+    const dialog = document.createElement('dialog');
+    dialog.id = 'class-graph-overlay';
+    dialog.setAttribute('aria-labelledby', 'class-atlas-title');
+    dialog.innerHTML = `
+      <div class="ca-shell">
+        <header class="ca-header">
+          <h1 id="class-atlas-title"><span aria-hidden="true">❧</span> Классовый атлас</h1>
+          <p>${number.format(ALL_CLASSES.length)} классов <span aria-hidden="true">◆</span> Тиры I–X</p>
+          <label class="ca-search"><span aria-hidden="true">⌕</span>
+            <input type="search" placeholder="Поиск классов…" aria-label="Поиск классов">
+            <kbd aria-hidden="true">Ctrl K</kbd>
+          </label>
+          <button type="button" class="ca-close" data-close aria-label="Закрыть классовый атлас" autofocus>✕</button>
+        </header>
+        <div class="ca-toolbar">
+          <div class="ca-tabs" role="group" aria-label="Вид дерева">
+            <button type="button" data-view="atlas"><span aria-hidden="true">✦</span> Атлас</button>
+            <button type="button" data-view="list"><span aria-hidden="true">☷</span> Список</button>
+          </div>
+          <div class="ca-status-tabs" role="group" aria-label="Статус класса">
+            <button type="button" data-status="all">Все</button>
+            <button type="button" data-status="favorite"><span aria-hidden="true">★</span> Избранное</button>
+            <button type="button" data-status="unlocked">Открытые <span class="ca-unlocked"></span></button>
+            <button type="button" data-status="locked">Закрытые</button>
+            <button type="button" data-status="available">Следующие</button>
+          </div>
+          <label class="ca-tier"><span aria-hidden="true">Ⅲ</span> Тир
+            <select aria-label="Тир" data-filter="tier"><option value="">Все</option>${TIERS.slice(1).map((tier, i) => `<option value="${i + 1}">${tier}</option>`).join('')}</select>
+          </label>
+        </div>
+        <div class="ca-layout">
+          <aside class="ca-side">
+            <details class="ca-filter-box" open>
+              <summary>Ветки классов</summary>
+              <div class="ca-branches">
+                <button type="button" data-branch="all">Все ветки</button>
+                ${ATLAS_BRANCHES.map(id => `<button type="button" data-branch="${id}" style="--ca-branch:${BRANCH_COLORS[id]}">
+                  <i aria-hidden="true">${BRANCH_ICONS[id]}</i> ${CLASS_MAP.get(id).name}
+                  <small>${number.format(ALL_CLASSES.filter(cls => cls.branch === id).length)}</small>
+                </button>`).join('')}
+              </div>
+              <label class="ca-prestige"><input type="checkbox" data-filter="prestige"> Только престиж</label>
+            </details>
+            <div class="ca-minimap">
+              <h2>Обзор дерева</h2>
+              <canvas aria-hidden="true"></canvas>
+              <button type="button" data-fit>Всё дерево</button>
+            </div>
+          </aside>
+          <div class="ca-center">
+            <section class="ca-map" aria-label="Карта классов">
+              <canvas class="ca-canvas" aria-hidden="true"></canvas>
+              <div class="ca-map-count"><strong></strong><span>классов</span></div>
+              <p class="ca-map-empty" hidden>По этим фильтрам классов нет.</p>
+              <div class="ca-map-key"><span class="ca-key-current">● Текущий</span><span class="ca-key-opened">✓ Открыт</span><span class="ca-key-path">━ Выбранный путь</span><span class="ca-key-prestige">❖ Престиж</span><span class="ca-key-requirement">⋯ Требование</span></div>
+            </section>
+            <section class="ca-list" aria-label="Список классов" hidden>
+              <header><span class="ca-total" role="status"></span>
+                <label>Сортировка <select data-filter="sort" aria-label="Сортировка"><option value="tier">По тиру</option><option value="name">По имени</option></select></label>
+              </header>
+              <div class="ca-list-scroll"></div>
+              <nav class="ca-pages" aria-label="Страницы списка">
+                <button type="button" data-page="-1" aria-label="Предыдущая страница">‹</button>
+                <span></span>
+                <button type="button" data-page="1" aria-label="Следующая страница">›</button>
+              </nav>
+            </section>
+          </div>
+          <aside class="ca-info" aria-label="Выбранный класс">
+            <section class="ca-class-content"></section>
+            <footer class="ca-learn"></footer>
+          </aside>
+        </div>
+        <footer class="ca-footer">
+          <nav class="ca-path" aria-label="Путь к выбранному классу"></nav>
+          <div class="ca-zoom" role="group" aria-label="Масштаб атласа">
+            <button type="button" data-fit>Обзор</button>
+            <button type="button" data-zoom="out" aria-label="Уменьшить масштаб">−</button>
+            <input type="range" min="0" max="100" step="1" value="0" aria-label="Масштаб">
+            <button type="button" data-zoom="in" aria-label="Увеличить масштаб">+</button>
+            <output>100%</output>
+          </div>
+        </footer>
+      </div>`;
+    document.body.append(dialog);
+    this.dialog = dialog;
+    this.layout = dialog.querySelector('.ca-layout');
+    this.search = dialog.querySelector('input[type="search"]');
+    this.info = dialog.querySelector('.ca-class-content');
+    this.learn = dialog.querySelector('.ca-learn');
+    this.list = dialog.querySelector('.ca-list-scroll');
+    this.path = dialog.querySelector('.ca-path');
+    this.zoomControl = dialog.querySelector('.ca-zoom input');
 
-    const legend = document.createElement('div');
-    legend.style.cssText = 'display:flex;gap:14px;font-size:11px;align-items:center;';
-    legend.innerHTML = `
-      <span style="color:#e05555">◆ Воин</span>
-      <span style="color:#2ecc71">◆ Лучник</span>
-      <span style="color:#aa55ee">◆ Плут</span>
-      <span style="color:#5588ee">◆ Маг</span>
-      <span style="color:#f39c12;border:1px solid rgba(243,156,18,0.4);padding:0 5px;border-radius:3px">★ Текущий</span>
-      <span style="color:#ffd700;border:1px solid rgba(255,215,0,0.3);padding:0 5px;border-radius:3px">⭐ Престиж</span>
-    `;
-
-    const closeBtn = document.createElement('button');
-    closeBtn.textContent = '✕ Закрыть';
-    closeBtn.style.cssText = `
-      background:transparent;border:1px solid #3a1a1a;color:#8b0000;
-      padding:5px 12px;cursor:pointer;border-radius:3px;font-size:13px;
-      transition:color 0.15s,border-color 0.15s;
-    `;
-    closeBtn.addEventListener('mouseenter', () => { closeBtn.style.color = '#e74c3c'; closeBtn.style.borderColor = '#8b0000'; });
-    closeBtn.addEventListener('mouseleave', () => { closeBtn.style.color = '#8b0000'; closeBtn.style.borderColor = '#3a1a1a'; });
-    closeBtn.addEventListener('click', () => this.close());
-
-    header.appendChild(title);
-    header.appendChild(legend);
-    header.appendChild(closeBtn);
-    el.appendChild(header);
-
-    const filterBar = document.createElement('div');
-    filterBar.className = 'cls-filter-bar';
-    filterBar.innerHTML = `
-      <button class="cls-filter-btn cls-filter-active" data-filter="all">Все</button>
-      <button class="cls-filter-btn" data-filter="unlocked">Открытые</button>
-      <button class="cls-filter-btn" data-filter="available">Доступные</button>
-    `;
-    filterBar.querySelectorAll('.cls-filter-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        this._filter = btn.dataset.filter;
-        filterBar.querySelectorAll('.cls-filter-btn').forEach(b => b.classList.remove('cls-filter-active'));
-        btn.classList.add('cls-filter-active');
-        this._refreshNodes();
-      });
+    dialog.addEventListener('click', event => this._click(event));
+    this.search.addEventListener('input', () => this._search());
+    dialog.addEventListener('change', event => {
+      if (event.target.dataset.filter) this._filterChanged();
     });
-    el.appendChild(filterBar);
-    this._filterBar = filterBar;
-
-    // Scrollable table area
-    const body = document.createElement('div');
-    body.style.cssText = 'flex:1;overflow:auto;display:flex;align-items:flex-start;';
-    el.appendChild(body);
-    this._tableBody = body;
-
-    // Info panel (floating)
-    const info = document.createElement('div');
-    info.style.cssText = `
-      position:fixed;width:220px;
-      background:#0d0510;border:1px solid #3a1a1a;border-radius:5px;
-      padding:14px;font-size:12px;color:#e8d5b7;
-      display:none;z-index:300;pointer-events:auto;
-      box-shadow:0 4px 20px rgba(0,0,0,0.9),0 0 16px rgba(139,0,0,0.15);
-    `;
-    el.appendChild(info);
-    this._infoPanel = info;
-
-    // Click outside info to close it
-    body.addEventListener('click', e => {
-      if (e.target === body) this._hideInfo();
-    });
-
-    document.body.appendChild(el);
-    this._overlay = el;
-
-    document.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && this._overlay.style.display !== 'none') this.close();
+    this.zoomControl.addEventListener('input', () => this.graph.setZoom(MAX_ZOOM ** (this.zoomControl.value / 100), false));
+    dialog.addEventListener('keydown', event => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        this.search.focus();
+      }
     });
   }
 
-  // ── Build horizontal table ─────────────────────────────────────────────────
-  _buildTable() {
-    const wrap = document.createElement('div');
-    wrap.className = 'cls-tree-table';
-    this._tableBody.appendChild(wrap);
-    this._tableWrap = wrap;
-
-    // Group classes by depth 1-5
-    const byDepth = new Map();
-    for (let d = 1; d <= 5; d++) byDepth.set(d, []);
-
-    for (const [id, cls] of CLASS_MAP) {
-      if (!cls || cls.depth < 1 || cls.depth > 5) continue;
-      byDepth.get(cls.depth).push({ id, cls });
-    }
-
-    // Sort each depth by branch then name for readability
-    const BRANCH_ORDER = { novice: 0, warrior: 1, rogue: 2, archer: 3, mage: 4 };
-    for (const [, arr] of byDepth) {
-      arr.sort((a, b) => {
-        const bo = (BRANCH_ORDER[a.cls.branch] ?? 9) - (BRANCH_ORDER[b.cls.branch] ?? 9);
-        if (bo !== 0) return bo;
-        return (a.cls.name ?? '').localeCompare(b.cls.name ?? '', 'ru');
-      });
-    }
-
-    // Render depth columns 1-5
-    for (let d = 1; d <= 5; d++) {
-      const col = document.createElement('div');
-      col.className = 'cls-depth-col';
-
-      const hdr = document.createElement('div');
-      hdr.className = 'cls-depth-header';
-      hdr.textContent = `${DEPTH_LABELS[d] ?? `Уровень ${d}`}`;
-      col.appendChild(hdr);
-
-      for (const { id, cls } of byDepth.get(d)) {
-        const node = this._makeNode(id, cls);
-        col.appendChild(node);
-        this._nodeEls.set(id, node);
-      }
-      wrap.appendChild(col);
-    }
-
-    // Deep column — toggle button + lazy-built column
-    const deepCol = document.createElement('div');
-    deepCol.className = 'cls-depth-col';
-    deepCol.style.minWidth = '160px';
-
-    const deepHdr = document.createElement('div');
-    deepHdr.className = 'cls-depth-header';
-    deepHdr.textContent = 'Продвинутые';
-    deepCol.appendChild(deepHdr);
-
-    // Count deep classes
-    let deepCount = 0;
-    for (const [, cls] of CLASS_MAP) {
-      if (cls && cls.depth >= 6) deepCount++;
-    }
-
-    const showDeepBtn = document.createElement('button');
-    showDeepBtn.className = 'cls-show-deep-btn';
-    showDeepBtn.textContent = `▶ Показать глубины 6-10 (${deepCount})`;
-    showDeepBtn.addEventListener('click', () => {
-      if (this._deepShown) return;
-      this._deepShown = true;
-      showDeepBtn.remove();
-      this._buildDeepColumns(wrap);
-    });
-    deepCol.appendChild(showDeepBtn);
-    wrap.appendChild(deepCol);
-    this._deepToggleCol = deepCol;
-  }
-
-  _makeNode(id, cls) {
-    const node = document.createElement('div');
-    node.className = 'cls-node';
-    node.dataset.id = id;
-    // Branch left-border color class
-    if (cls.branch && cls.branch !== 'novice') {
-      node.classList.add(`cls-branch-${cls.branch}`);
-    }
-    node.textContent = cls.name ?? id;
-    node.title = cls.desc ?? '';
-    node.addEventListener('click', e => {
-      e.stopPropagation();
-      this._onNodeClick(id, node);
-    });
-    return node;
-  }
-
-  _buildDeepColumns(wrap) {
-    // Group deep classes by depth 6-10
-    const byDepth = new Map();
-    for (let d = 6; d <= 10; d++) byDepth.set(d, []);
-
-    for (const [id, cls] of CLASS_MAP) {
-      if (!cls || cls.depth < 6 || cls.depth > 10) continue;
-      if (!byDepth.has(cls.depth)) byDepth.set(cls.depth, []);
-      byDepth.get(cls.depth).push({ id, cls });
-    }
-
-    // Remove the placeholder deep col
-    this._deepToggleCol?.remove();
-
-    for (const [d, arr] of byDepth) {
-      if (!arr.length) continue;
-      const col = document.createElement('div');
-      col.className = 'cls-depth-col';
-
-      const hdr = document.createElement('div');
-      hdr.className = 'cls-depth-header';
-      hdr.textContent = `Глубина ${d}`;
-      col.appendChild(hdr);
-
-      // Limit to first 200 per depth to avoid DOM flooding (still ~1000 total)
-      const display = arr.slice(0, 200);
-      for (const { id: nodeId, cls: nodeCls } of display) {
-        const node = this._makeNode(nodeId, nodeCls);
-        col.appendChild(node);
-        this._nodeEls.set(nodeId, node);
-      }
-      if (arr.length > 200) {
-        const more = document.createElement('div');
-        more.style.cssText = 'font-size:10px;color:#555;padding:4px 8px;text-align:center;';
-        more.textContent = `... ещё ${arr.length - 200}`;
-        col.appendChild(more);
-      }
-      wrap.appendChild(col);
-    }
-
-    // Refresh state on newly built nodes
-    this._refreshNodes();
-  }
-
-  // ── Node click → show info panel ──────────────────────────────────────────
-  _onNodeClick(id, nodeEl) {
-    this._showInfo(id);
-    // Position info panel near clicked node
-    const rect = nodeEl.getBoundingClientRect();
-    const pw = 220 + 16;
-    const ph = 300;
-    let px = rect.right + 8;
-    let py = rect.top;
-    if (px + pw > window.innerWidth - 8) px = rect.left - pw - 8;
-    py = Math.max(8, Math.min(py, window.innerHeight - ph - 8));
-    this._infoPanel.style.left = px + 'px';
-    this._infoPanel.style.top  = py + 'px';
-  }
-
-  // ── Info panel (reused from original) ─────────────────────────────────────
-  _showInfo(id) {
-    const cls = CLASS_MAP.get(id);
-    if (!cls) return;
-    const isCur  = id === this.state.currentClass;
-    const cur    = this.state.currentClass;
-    const anc    = new Set(getAncestors(cur));
-    const color  = BRANCH_COLORS[cls.branch] ?? '#888';
-    const cost   = DEPTH_GOLD_COST[cls.depth] ?? 0;
-    const lvl    = DEPTH_LEVEL_REQ[cls.depth] ?? 0;
-    const allReqsMet = !!(cls.prestige && cls.requires?.length &&
-      cls.requires.every(rid => this.state.discoveredClasses.has(rid) || rid === cur || anc.has(rid)));
-    const canPreview = this._nextChoiceIds.has(id) && this.state.level >= lvl;
-    const isDisc = this.state.discoveredClasses.has(id) || isCur || anc.has(id) || allReqsMet || canPreview;
-    const isAvail = this.state.canUnlockClass(id);
-    const isLocked = !isCur && !isAvail && !this.state.unlockedClasses.has(id);
-
-    const BNAMES = {
-      atk:'⚔️ Урон', hp:'❤️ HP', def:'🛡️ Защита', spd:'⚡ Скорость',
-      crit:'🎯 Крит шанс', critDmg:'💥 Крит урон', xpMult:'📚 Опыт',
-      goldMult:'💰 Золото', dodge:'🌀 Уворот', lifesteal:'🩸 Вампиризм',
-      thorns:'🌵 Шипы', magicShield:'🔮 Маг. щит',
-      pierce:'🏹 Пробитие', deathblow:'💀 Смерт. удар', poison:'☠️ Яд', burn:'🔥 Горение',
-    };
-
-    const depthMult = Math.pow(1.30, cls.depth);
-    const multLabel = depthMult.toFixed(2);
-
-    let bonusHtml = '';
-    if (isDisc) {
-      bonusHtml = Object.entries(cls.bonuses || {})
-        .filter(([, v]) => v > 0)
-        .map(([k, v]) => `<div style="display:flex;justify-content:space-between;margin:2px 0">
-          <span style="color:#666">${BNAMES[k] ?? k}</span>
-          <span style="color:#7dcc7d">+${Math.round(v * 100)}%</span></div>`)
-        .join('');
-    }
-
-    const DEPTH_SCALED = new Set(['hp', 'atk', 'def', 'spd']);
-    let cumulHtml = '';
-    if (isDisc && cls.depth > 0) {
-      const cb = getCumulativeBonuses(id);
-      const rows = Object.entries(cb)
-        .filter(([, v]) => v > 0)
-        .map(([k, v]) => {
-          const m = DEPTH_SCALED.has(k) ? depthMult : 1;
-          const scaled = Math.round(v * m * 100);
-          const col = DEPTH_SCALED.has(k) ? '#ffcc44' : '#aaaaaa';
-          return `<div style="display:flex;justify-content:space-between;margin:2px 0">
-            <span style="color:#666">${BNAMES[k] ?? k}</span>
-            <span style="color:${col}">+${scaled}%</span></div>`;
-        }).join('');
-      if (rows) {
-        cumulHtml = `<div style="border-top:1px solid #3a1a1a;padding-top:6px;margin-top:4px">
-          <div style="color:#666;font-size:10px;margin-bottom:3px">Итого с цепочкой <span style="color:#ffd700;font-weight:bold">×${multLabel}</span> <span style="color:#444">(HP/ATK/DEF/SPD)</span></div>
-          ${rows}
-        </div>`;
-      }
-    }
-
-    let footer = '';
-    if (isCur) {
-      footer = `<div style="margin-top:10px;text-align:center;color:#8b0000;font-size:11px;letter-spacing:1px">▶ Текущий класс</div>`;
-    } else if (isAvail) {
-      footer = `<button id="gip-switch" style="margin-top:10px;width:100%;padding:5px;background:#12060a;border:1px solid #8b0000;color:#e8d5b7;cursor:pointer;border-radius:3px;font-size:11px;transition:background 0.15s">
-        Сменить класс (−${this._fmt(cost)}g)</button>`;
-    } else if (isDisc && isLocked) {
-      const needLvl  = this.state.level < lvl  ? `Ур. ${lvl}` : '';
-      const needGold = this.state.gold < cost   ? `${this._fmt(cost)}g` : '';
-      const needs = [needLvl, needGold].filter(Boolean).join(', ');
-      footer = `<div style="margin-top:10px;text-align:center;color:#666;font-size:11px">🔒 Нужно: ${needs}</div>`;
-    } else if (!isDisc) {
-      footer = `<div style="margin-top:10px;text-align:center;color:#3a1a1a;font-size:11px">⊡ Неизвестный класс</div>`;
-    }
-
-    const prestigeLabel = cls.prestige === 2 ? '⭐⭐ ' : cls.prestige === 1 ? '⭐ ' : '';
-    const nameColor = cls.prestige ? '#ffd700' : (isDisc ? color : '#333');
-
-    let requiresHtml = '';
-    if (isDisc && cls.requires?.length) {
-      const items = cls.requires.map(rid => {
-        const rc  = CLASS_MAP.get(rid);
-        const met = this.state.discoveredClasses.has(rid);
-        return `<span style="color:${met ? '#ffd700' : '#555'}">${met && rc ? rc.name : '???'} ${met ? '✓' : '✗'}</span>`;
-      }).join(' <span style="color:#3a1a1a">+</span> ');
-      requiresHtml = `<div style="margin-top:8px;padding-top:6px;border-top:1px solid #3a1a1a;font-size:10px;color:#666">⭐ Требует:<br><div style="margin-top:3px">${items}</div></div>`;
-    }
-
-    this._infoPanel.innerHTML = `
-      <div style="font-weight:bold;color:${nameColor};font-size:13px;margin-bottom:4px;font-family:var(--font-heading,Georgia),serif;letter-spacing:1px">${isDisc ? `${prestigeLabel}${cls.name}` : '???'}</div>
-      <div style="color:#666;font-size:10px;margin-bottom:${bonusHtml ? 6 : 0}px;line-height:1.4">${isDisc ? cls.desc : 'Откройте, чтобы узнать'}</div>
-      ${bonusHtml ? `<div style="border-top:1px solid #3a1a1a;padding-top:6px">
-        <div style="color:#555;font-size:10px;margin-bottom:3px">Бонусы класса:</div>
-        ${bonusHtml}
-      </div>` : ''}
-      ${cumulHtml}
-      ${requiresHtml}
-      ${footer}
-    `;
-
-    if (isAvail) {
-      this._infoPanel.querySelector('#gip-switch')?.addEventListener('click', e => {
-        e.stopPropagation();
-        if (this.state.canUnlockClass(id) && this.state.changeClass(id)) this._hideInfo();
-      });
-    }
-
-    this._infoPanel.style.display = 'block';
-  }
-
-  _hideInfo() {
-    this._infoPanel.style.display = 'none';
-  }
-
-  _fmt(n) {
-    if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M';
-    if (n >= 1_000)     return (n / 1_000).toFixed(1) + 'K';
-    return String(n);
-  }
-
-  // ── State-driven visual refresh ────────────────────────────────────────────
-  _hasAvailableClass() {
-    return this.state.getAvailableClasses().length > 0;
-  }
-
-  _updateBtnPulse() {
-    const btn = document.getElementById('class-tree-btn');
-    if (!btn) return;
-    btn.classList.toggle('available-pulse', this._hasAvailableClass());
-  }
-
-  _refreshNodes() {
-    this._updateBtnPulse();
-    if (this._overlay.style.display === 'none') return;
-
-    const cur = this.state.currentClass;
-    const anc = new Set(getAncestors(cur));
-    this._nextChoiceIds = new Set(this._filter === 'available' ? this.state.getNextClassIds() : []);
-    this._showExtraChoices(cur, anc);
-
-    for (const [id, node] of this._nodeEls) {
-      const cls = CLASS_MAP.get(id);
-      if (!cls) continue;
-      this._styleNode(node, id, cls, cur, anc);
-    }
-    this._applyFilter();
-  }
-
-  _showExtraChoices(cur, anc) {
-    // The full tree caps and lazily loads deep columns. Keep actual choices visible in this filter.
-    const missing = new Set([...this._nextChoiceIds].filter(id => !this._nodeEls.has(id)));
-    for (const [id, node] of this._extraChoiceNodes) {
-      if (missing.has(id)) continue;
-      node.remove();
-      this._extraChoiceNodes.delete(id);
-    }
-    if (!missing.size) {
-      this._extraChoiceColumn?.remove();
-      this._extraChoiceColumn = null;
-      return;
-    }
-    if (!this._extraChoiceColumn) {
-      const column = document.createElement('div');
-      column.className = 'cls-depth-col';
-      const header = document.createElement('div');
-      header.className = 'cls-depth-header';
-      header.textContent = 'Следующие классы';
-      column.appendChild(header);
-      this._tableWrap.prepend(column);
-      this._extraChoiceColumn = column;
-    }
-    for (const id of missing) {
-      const cls = CLASS_MAP.get(id);
-      let node = this._extraChoiceNodes.get(id);
-      if (!node) {
-        node = this._makeNode(id, cls);
-        this._extraChoiceColumn.appendChild(node);
-        this._extraChoiceNodes.set(id, node);
-      }
-      this._styleNode(node, id, cls, cur, anc);
-    }
-  }
-
-  _styleNode(node, id, cls, cur, anc) {
-    const isCur  = id === cur;
-    const isAnc  = anc.has(id) && !isCur;
-    const lvl    = DEPTH_LEVEL_REQ[cls.depth] ?? 999;
-    const allReqsMet = !!(cls.prestige && cls.requires?.length &&
-      cls.requires.every(rid => this.state.discoveredClasses.has(rid) || rid === cur || anc.has(rid)));
-    const canPreview = this._nextChoiceIds.has(id) && this.state.level >= lvl;
-    const isDisc = this.state.discoveredClasses.has(id) || isCur || isAnc || allReqsMet || canPreview;
-    const isAvail = this.state.canUnlockClass(id);
-
-    // Reset state classes
-    node.classList.remove('cls-current', 'cls-ancestor', 'cls-available', 'cls-locked', 'cls-prestige', 'node-avail-pulse');
-
-    // Tooltip
-    const requiresHint = isDisc && cls.requires?.length
-      ? '\nТребует: ' + cls.requires.map(rid => CLASS_MAP.get(rid)?.name ?? rid).join(' + ')
-      : '';
-    node.title = isDisc ? `${cls.name}\n${cls.desc}${requiresHint}` : '??? — Откройте, чтобы узнать';
-
-    // Display name
-    if (isDisc) {
-      const prefix = cls.prestige === 2 ? '⭐⭐ ' : cls.prestige === 1 ? '⭐ ' : (isCur ? '★ ' : isAnc ? '✓ ' : '');
-      node.textContent = prefix + (cls.name ?? id);
-    } else {
-      node.textContent = '???';
-    }
-
-    // State class
-    if (cls.prestige) node.classList.add('cls-prestige');
-
-    if (isCur) {
-      node.classList.add('cls-current');
-    } else if (isAnc) {
-      node.classList.add('cls-ancestor');
-    } else if (isAvail) {
-      node.classList.add('cls-available');
-      node.classList.add('node-avail-pulse');
-      node.style.setProperty('--pulse-col', cls.prestige ? '#ffd700' : '#8b0000');
-    } else if (!isDisc) {
-      node.classList.add('cls-locked');
-    }
-    // discovered but not current/ancestor/avail → default style (slightly visible)
-  }
-
-  // ── Open / close ──────────────────────────────────────────────────────────
   open({ filter = 'all' } = {}) {
-    this._overlay.style.display = 'flex';
-    this._filter = filter;
-    this._filterBar?.querySelectorAll('.cls-filter-btn').forEach(b =>
-      b.classList.toggle('cls-filter-active', b.dataset.filter === filter)
-    );
-    this._tableBody.scrollLeft = 0;
-    this._tableBody.scrollTop = 0;
-    this._refreshNodes();
-    this._filterBar.querySelector('.cls-filter-active')?.focus({ preventScroll: true });
-  }
-
-  _applyFilter() {
-    const filter = this._filter;
-    const cur = this.state.currentClass;
-
-    for (const [id, node] of this._nodeEls) {
-      let visible = true;
-      if (filter === 'unlocked') {
-        visible = this._isAncestorOrCurrent(id, cur);
-      } else if (filter === 'available') {
-        visible = this._isAvailableNext(id, cur);
-      }
-      node.style.display = visible ? '' : 'none';
+    if (!this.graph) {
+      this.graph = new ClassAtlasCanvas(
+        this.dialog.querySelector('.ca-canvas'), this.dialog.querySelector('.ca-minimap canvas'),
+        (id, pointerType) => {
+          this._select(id);
+          if (pointerType === 'touch') this._revealDetails();
+        },
+        zoom => this._setZoomText(zoom),
+      );
     }
-
-    // Hide depth columns where all nodes are hidden
-    this._tableWrap?.querySelectorAll('.cls-depth-col').forEach(col => {
-      const nodes = col.querySelectorAll('.cls-node');
-      const anyVisible = Array.from(nodes).some(n => n.style.display !== 'none');
-      col.style.display = (nodes.length === 0 || anyVisible) ? '' : 'none';
-    });
-  }
-
-  _isAncestorOrCurrent(clsId, cur) {
-    if (clsId === cur) return true;
-    let id = cur;
-    while (id) {
-      const cls = CLASS_MAP.get(id);
-      if (!cls) break;
-      if (cls.parent === clsId || id === clsId) return true;
-      id = cls.parent;
-    }
-    return false;
-  }
-
-  _isAvailableNext(clsId, cur) {
-    const cls = CLASS_MAP.get(clsId);
-    if (!cls) return false;
-    if (cls.parent === cur) return true;
-    if (cls.prestige && cls.requires?.includes(cur) && cls.parent !== cur) return true;
-    return false;
+    this.search.value = '';
+    this.dialog.querySelector('[data-filter="tier"]').value = '';
+    this.dialog.querySelector('[data-filter="prestige"]').checked = false;
+    this.dialog.querySelector('.ca-filter-box').open = innerWidth > 860;
+    this.branches.clear();
+    this.page = 0;
+    this.requirementOrigin = null;
+    this.status = filter;
+    this.view = filter === 'available' ? 'list' : 'atlas';
+    this._updateProgress();
+    this.selected = filter === 'available' ? (this.nextIds.values().next().value ?? this.state.currentClass) : this.state.currentClass;
+    if (!this.dialog.open) this.dialog.showModal();
+    this.graph.fit();
+    this._render();
+    if (filter === 'available') this.list.querySelector('button')?.focus({ preventScroll: true });
+    else this.dialog.querySelector('.ca-close').focus({ preventScroll: true });
   }
 
   close() {
-    this._overlay.style.display = 'none';
-    this._hideInfo();
+    this.dialog.close();
+  }
+
+  _click(event) {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const { view, status, branch, classId, page, zoom } = button.dataset;
+    if (button.hasAttribute('data-close')) this.close();
+    else if (view) {
+      this.view = view;
+      this._render();
+    } else if (status) {
+      this.status = status;
+      this._filterChanged();
+    } else if (branch) {
+      if (branch === 'all') this.branches.clear();
+      else if (!this.branches.delete(branch)) this.branches.add(branch);
+      this._filterChanged();
+    } else if (classId) {
+      const prerequisite = button.hasAttribute('data-prerequisite');
+      const followCard = prerequisite || button.hasAttribute('data-return-class');
+      this._select(classId, { locate: true, prerequisite });
+      if (followCard || button.closest('.ca-list')) this._revealDetails();
+      if (followCard) this.info.querySelector('h2')?.focus({ preventScroll: true });
+    } else if (button.hasAttribute('data-favorite')) this._toggleFavorite();
+    else if (button.hasAttribute('data-learn')) {
+      const id = this.selected;
+      if (this.state.canUnlockClass(id)) this.state.changeClass(id);
+    } else if (page) {
+      this.page += Number(page);
+      this._renderList();
+    } else if (zoom) this.graph.setZoom(this.graph.target().zoom * (zoom === 'in' ? 1.5 : 1 / 1.5));
+    else if (button.hasAttribute('data-fit')) this.graph.fit(true);
+  }
+
+  _setZoomText(zoom) {
+    this.zoomControl.value = Math.log(zoom) / Math.log(MAX_ZOOM) * 100;
+    this.dialog.querySelector('.ca-zoom output').textContent = Math.round(zoom * 100) + '%';
+    this.layout.toggleAttribute('data-zoomed', zoom > 1);
+  }
+
+  _revealDetails() {
+    if (innerWidth <= 860) this.dialog.querySelector('.ca-info').scrollIntoView({ block: 'nearest' });
+  }
+
+  _toggleFavorite() {
+    if (!this.favorites.delete(this.selected)) this.favorites.add(this.selected);
+    try { localStorage.setItem(FAVORITES_KEY, JSON.stringify([...this.favorites])); } catch {}
+    this._render();
+    this.info.querySelector('[data-favorite]')?.focus({ preventScroll: true });
+  }
+
+  _search() {
+    this._filterChanged();
+    if (this.view === 'atlas' && this.search.value.trim() && this.matches.length === 1) {
+      this._select(this.matches[0].id, { locate: true });
+    }
+  }
+
+  _filterChanged() {
+    this.page = 0;
+    this._render();
+  }
+
+  _updateProgress() {
+    const { currentClass, unlockedClasses, discoveredClasses } = this.state;
+    this.runClasses = new Set([...unlockedClasses, currentClass]);
+    this.opened = new Set([...discoveredClasses, ...this.runClasses]);
+    this.nextIds = new Set(this.state.getNextClassIds());
+    this.available = new Set(this.state.getAvailableClasses());
+    document.getElementById('class-tree-btn')?.classList.toggle('available-pulse', this.available.size > 0);
+  }
+
+  _render() {
+    const query = normalize(this.search.value);
+    const tier = this.dialog.querySelector('[data-filter="tier"]').value;
+    const prestigeOnly = this.dialog.querySelector('[data-filter="prestige"]').checked;
+    this.matches = ALL_CLASSES.filter(cls => {
+      if (query && !searchNames.get(cls.id).includes(query)) return false;
+      if (tier && cls.depth !== Number(tier)) return false;
+      if (prestigeOnly && !cls.prestige) return false;
+      if (this.branches.size && !this.branches.has(cls.branch)) return false;
+      if (this.status === 'favorite') return this.favorites.has(cls.id);
+      if (this.status === 'unlocked') return this.opened.has(cls.id);
+      if (this.status === 'locked') return !this.opened.has(cls.id);
+      if (this.status === 'available') return this.nextIds.has(cls.id);
+      return true;
+    });
+
+    this.layout.dataset.view = this.view;
+    this.dialog.querySelector('.ca-list').hidden = this.view !== 'list';
+    this.dialog.querySelector('.ca-zoom').hidden = this.view !== 'atlas';
+    this.dialog.querySelector('.ca-unlocked').textContent = '(' + number.format(this.opened.size) + ')';
+    const count = this.dialog.querySelector('.ca-map-count');
+    count.querySelector('strong').textContent = number.format(this.matches.length);
+    count.querySelector('span').textContent = classCountLabel(this.matches.length);
+    this.dialog.querySelector('.ca-map-empty').hidden = this.matches.length > 0;
+    for (const button of this.dialog.querySelectorAll('button[data-view], button[data-status], button[data-branch]')) {
+      const { view, status, branch } = button.dataset;
+      const isActive = this.view === view || this.status === status ||
+        (branch === 'all' ? !this.branches.size : this.branches.has(branch));
+      button.setAttribute('aria-pressed', isActive);
+    }
+    if (this.view === 'list') this._renderList();
+    this._renderSelected();
+  }
+
+  _renderList() {
+    const sortBy = this.dialog.querySelector('[data-filter="sort"]').value;
+    const rows = [...this.matches].sort((a, b) => sortBy === 'name'
+      ? a.name.localeCompare(b.name, 'ru') : a.depth - b.depth);
+    const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    this.page = Math.max(0, Math.min(this.page, pages - 1));
+    this.dialog.querySelector('.ca-total').textContent = 'Найдено: ' + number.format(rows.length);
+    this.list.innerHTML = rows.slice(this.page * PAGE_SIZE, (this.page + 1) * PAGE_SIZE).map(cls => `
+      <button type="button" class="ca-row" data-class-id="${cls.id}" aria-pressed="${this.selected === cls.id}"
+        ${this.opened.has(cls.id) ? 'data-opened' : ''} ${cls.prestige ? 'data-prestige' : ''}
+        style="--ca-branch:${BRANCH_COLORS[cls.branch]}">
+        <i aria-hidden="true">${cls.prestige ? '❖' : BRANCH_ICONS[cls.branch]}</i><strong>${cls.name}
+          ${cls.prestige ? `<span class="ca-row-prestige">Престиж ${TIERS[cls.prestige]}</span>` : ''}</strong>
+        <small>${TIERS[cls.depth]} · ${this.opened.has(cls.id) && cls.id !== this.state.currentClass ? '✓ ' : ''}${this._statusLabel(cls.id)}</small>
+      </button>`).join('') || '<p class="ca-no-rows">По этим фильтрам классов нет.</p>';
+    this.list.scrollTop = 0;
+    this.dialog.querySelector('.ca-pages span').textContent = (this.page + 1) + ' / ' + pages;
+    this.dialog.querySelector('[data-page="-1"]').disabled = this.page === 0;
+    this.dialog.querySelector('[data-page="1"]').disabled = this.page === pages - 1;
+  }
+
+  _select(id, { locate = false, prerequisite = false } = {}) {
+    if (!CLASS_MAP.has(id)) return;
+    this.requirementOrigin = prerequisite ? this.selected : null;
+    this.selected = id;
+    for (const row of this.list.querySelectorAll('[data-class-id]')) {
+      row.setAttribute('aria-pressed', row.dataset.classId === id);
+    }
+    this._renderSelected();
+    if (locate && this.view === 'atlas') this.graph.locate(id);
+  }
+
+  _statusLabel(id) {
+    if (id === this.state.currentClass) return 'Текущий';
+    if (this.runClasses.has(id)) return 'Открыт';
+    if (this.opened.has(id)) return 'Открыт ранее';
+    if (this.available.has(id)) return 'Доступен';
+    return 'Закрыт';
+  }
+
+  _renderSelected() {
+    const cls = CLASS_MAP.get(this.selected);
+    const ancestors = getAncestors(cls.id);
+    const recorded = [...this.runClasses].filter(id => id !== cls.id).concat(cls.id);
+    const hasRunPath = cls.id === this.state.currentClass && recorded.length > 1 && recorded.slice(1).every((id, i) => {
+      const step = CLASS_MAP.get(id);
+      return step?.parent === recorded[i] || step?.requires?.includes(recorded[i]);
+    });
+    const path = hasRunPath ? recorded : ancestors;
+    const branchName = CLASS_MAP.get(cls.branch)?.name;
+    const favorite = this.favorites.has(cls.id);
+    const color = BRANCH_COLORS[cls.branch] ?? '#ffcd90';
+    this.path.innerHTML = (hasRunPath ? '<span>Путь забега</span>' : '<span>Путь классов</span>') + path.map(id => `
+      <button type="button" data-class-id="${id}" ${id === cls.id ? 'aria-current="true"' : ''}
+        ${CLASS_MAP.get(id).prestige ? 'data-prestige' : ''}>${CLASS_MAP.get(id).name}</button>`).join('');
+    this.path.scrollLeft = this.path.scrollWidth;
+    if (this.view === 'atlas') {
+      const visible = new Set(this.matches.map(item => item.id));
+      for (const id of path) visible.add(id);
+      for (const requirementId of cls.requires ?? []) {
+        for (const id of getAncestors(requirementId)) visible.add(id);
+      }
+      const context = new Set();
+      if (this.search.value.trim() && this.matches.some(item => item.id === cls.id)) {
+        const neighbors = [...CHILDREN_MAP.get(cls.id), ...(CHILDREN_MAP.get(cls.parent) ?? [])];
+        for (const id of neighbors) {
+          if (!visible.has(id)) context.add(id);
+          visible.add(id);
+        }
+      }
+      this.graph.setData({
+        visible, context, selected: cls.id, current: this.state.currentClass,
+        path, available: this.available, opened: this.opened,
+      });
+    }
+
+    const art = cls.id === this.state.currentClass ? this.state.getHeroArt() : getHeroArt(cls.id);
+    const children = CHILDREN_MAP.get(cls.id);
+    const known = this.opened.has(cls.id) || this.nextIds.has(cls.id);
+    this.info.parentElement.toggleAttribute('data-prestige', !!cls.prestige);
+    this.info.innerHTML = `
+      ${this.requirementOrigin ? `<button type="button" class="ca-return-class" data-return-class
+        data-class-id="${this.requirementOrigin}"><span aria-hidden="true">‹</span> ${CLASS_MAP.get(this.requirementOrigin).name}</button>` : ''}
+      <div class="ca-class-head" style="--ca-branch:${color}">
+        <div class="ca-portrait" data-art="${art.id}">
+          ${art.hudPortrait ? `<img src="./sprites/heroes/${art.hudPortrait}" alt="">` : BRANCH_ICONS[cls.branch]}
+        </div>
+        <div><h2 tabindex="-1">${cls.name}</h2><p>Тир ${TIERS[cls.depth]} · ${this._statusLabel(cls.id)}</p>
+          <div class="ca-tags"><span class="ca-tag">${branchName}</span>
+            ${cls.prestige ? `<span class="ca-tag ca-tag-prestige">❖ Престиж ${TIERS[cls.prestige]}</span>` : ''}
+          </div>
+        </div>
+        <button type="button" class="ca-favorite" data-favorite aria-label="Избранное" aria-pressed="${favorite}">${favorite ? '★' : '☆'}</button>
+      </div>
+      <p class="ca-description">${known ? cls.desc : 'Откройте класс, чтобы увидеть его описание и бонусы.'}</p>
+      ${cls.depth ? this._requirements(cls) : ''}
+      ${known ? this._bonuses(cls) : ''}
+      ${children.length ? `<div class="ca-section"><h3>Открывает ветви <span>${children.length}</span></h3>
+        <div class="ca-children">${children.map(id => `<button type="button" data-class-id="${id}">
+         <span aria-hidden="true">${BRANCH_ICONS[CLASS_MAP.get(id).branch]}</span><strong>${CLASS_MAP.get(id).name}</strong><span aria-hidden="true">›</span>
+        </button>`).join('')}</div></div>` : ''}`;
+    this._updateRequirements();
+  }
+
+  _requirements(cls) {
+    const rows = [
+      ['route', 'Класс', cls.prestige ? 'Один из классов ниже' : CLASS_MAP.get(cls.parent).name],
+      ['level', 'Уровень', ''],
+      ['gold', 'Золото', ''],
+    ];
+    return `<div class="ca-section"><h3>Требования</h3><ul class="ca-reqs">
+      ${rows.map(([key, label, value]) => `<li data-rule="${key}">
+        <i></i><span>${label}</span><strong>${value}</strong>
+      </li>`).join('')}</ul>
+      ${cls.requires?.length ? `<div class="ca-prereq-heading"><h4>Классы для престижа</h4><span class="ca-prereq-progress"></span></div>
+        <ul class="ca-prereqs">${cls.requires.map(id => {
+          const requirement = CLASS_MAP.get(id);
+          return `<li><button type="button" data-class-id="${id}" data-prerequisite
+              style="--ca-branch:${BRANCH_COLORS[requirement.branch]}">
+            <i aria-hidden="true">${requirement.prestige ? '❖' : BRANCH_ICONS[requirement.branch]}</i>
+            <span><strong>${requirement.name}</strong><small>Тир ${TIERS[requirement.depth]} · <span data-req-status></span></small></span>
+            <span class="ca-req-arrow" aria-hidden="true">›</span>
+          </button></li>`;
+        }).join('')}</ul>` : ''}
+    </div>`;
+  }
+
+  _bonuses(cls) {
+    const rows = Object.entries(cls.bonuses ?? {}).filter(([, value]) => value > 0);
+    if (!rows.length) return '';
+    const cumulative = getCumulativeBonuses(cls.id);
+    const scaled = ['hp', 'atk', 'def', 'spd'];
+    return `<details class="ca-section ca-bonuses">
+      <summary>Бонусы класса</summary>
+      <dl>${rows.map(([key, value]) => `<dt>${bonusNames[key] ?? key}</dt><dd>+${Math.round(value * 100)}%</dd>`).join('')}</dl>
+      <p>Итого с предками</p>
+      <dl>${Object.entries(cumulative).filter(([, value]) => value > 0).map(([key, value]) =>
+        `<dt>${bonusNames[key] ?? key}</dt><dd>+${Math.round(value * (scaled.includes(key) ? 1.3 ** cls.depth : 1) * 100)}%</dd>`).join('')}</dl>
+    </details>`;
+  }
+
+  _updateRequirements() {
+    const cls = CLASS_MAP.get(this.selected);
+    if (!cls) return;
+    const { currentClass, level, gold, discoveredClasses } = this.state;
+    const reqs = this.info.querySelector('.ca-reqs');
+    const cost = DEPTH_GOLD_COST[cls.depth];
+    if (reqs) {
+      const requiredLevel = DEPTH_LEVEL_REQ[cls.depth];
+      const classMet = cls.prestige ? cls.requires?.includes(currentClass) : cls.parent === currentClass;
+      const rows = [
+        ['route', classMet],
+        ['level', level >= requiredLevel, level + ' / ' + requiredLevel],
+        ['gold', gold >= cost, compact.format(gold) + ' / ' + compact.format(cost)],
+      ];
+      for (const [key, met, value] of rows) {
+        const row = reqs.querySelector(`[data-rule="${key}"]`);
+        row.dataset.met = Boolean(met);
+        const indicator = row.querySelector('i');
+        indicator.textContent = met ? '✓' : '◇';
+        indicator.setAttribute('aria-label', met ? 'Выполнено' : 'Не выполнено');
+        if (value) row.querySelector('strong').textContent = value;
+      }
+      const prerequisites = this.info.querySelectorAll('[data-prerequisite]');
+      let completed = 0;
+      for (const button of prerequisites) {
+        const id = button.dataset.classId;
+        const met = id === currentClass || discoveredClasses.has(id);
+        button.dataset.met = met;
+        button.querySelector('[data-req-status]').textContent = id === currentClass ? 'Текущий' : met ? 'Открыт' : 'Нужно открыть';
+        if (met) completed++;
+      }
+      const progress = this.info.querySelector('.ca-prereq-progress');
+      if (progress) progress.textContent = completed + ' / ' + prerequisites.length;
+    }
+    if (this.runClasses.has(cls.id)) {
+      this.learn.innerHTML = cls.id === currentClass ? '<p>Текущий класс</p>' : '<p>Класс открыт</p>';
+      return;
+    }
+    let button = this.learn.querySelector('[data-learn]');
+    if (!button) {
+      this.learn.innerHTML = '<button type="button" data-learn>Изучить класс</button>';
+      button = this.learn.firstElementChild;
+    }
+    button.disabled = !this.state.canUnlockClass(cls.id);
+    button.textContent = 'Изучить класс · ' + compact.format(cost) + ' зол.';
   }
 }

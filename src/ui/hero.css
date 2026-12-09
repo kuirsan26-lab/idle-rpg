@@ -253,7 +253,7 @@
   .hero-figure { flex: 0 0 auto; height: clamp(265px, 72vw, 535px); min-height: 0; }
   .hero-sheet-identity { inset: 8px 10px auto; }
   #hero-level { font-size: 11px; }
-  .hero-art[data-layout="portrait"] img { transform: scale(1.09); transform-origin: 50% 54%; }
+  .hero-art[data-layout="portrait"] > img { transform: scale(1.09); transform-origin: 50% 54%; }
   .hero-art .hero-sprite-frame { width: min(57vw, 320px); }
   .hero-equipment, .hero-attributes { gap: 4px; padding: 5px; }
   .hero-slot { grid-template-columns: 1fr; text-align: center; min-height: 69px; padding: 4px; row-gap: 1px; }
