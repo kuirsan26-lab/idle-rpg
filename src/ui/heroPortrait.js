@@ -21,7 +21,7 @@ const PORTRAIT_SCENES = {
     ],
   },
   warrior_class: {
-    ratio: 900 / 1125,
+    ratio: 1122 / 1402,
     motion: attachWarriorPortraitShader,
     layers: [],
   },

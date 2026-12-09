@@ -10,8 +10,8 @@ const CLASS_ART = new Map([
   ['novice', NOVICE_ART],
   ['warrior', {
     id: 'warrior_class', branch: 'warrior', sheet: 'hero_warrior_arena', frameSize: 128,
-    footOrigin: 0.875, displaySize: 150, portrait: 'hero_warrior_portrait.jpg',
-    hudPortrait: 'hero_warrior_portrait.jpg',
+    footOrigin: 0.875, displaySize: 150, portrait: 'hero_warrior_brazier.jpg',
+    hudPortrait: 'hero_warrior_bust.png',
   }],
   ['rogue', {
     id: 'rogue_class', branch: 'rogue', sheet: 'hero_rogue_arena', frameSize: 128,
