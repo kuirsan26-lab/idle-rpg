@@ -6,6 +6,7 @@ inject();
 
 import Phaser from 'phaser';
 import { GameScene }     from './phaser/GameScene.js';
+import { ARENA_HEIGHT, ARENA_WIDE_WIDTH, ARENA_WORLD_WIDTH } from './phaser/scene/arenaSize.js';
 import { GameState }     from './core/GameState.js';
 import { CombatSystem }  from './core/Combat.js';
 import { StatsPanel }     from './ui/StatsPanel.js';
@@ -36,13 +37,14 @@ const combat = new CombatSystem(state);
 // ── 3. Phaser — КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: не автостартовать сцену ──────────────
 // При scene:[GameScene] Phaser автостартует сцену без данных → crash → чёрный экран.
 // Правильный путь: scene:[] + ручной add с данными после ready.
-const SCENE_W = 620;
-const SCENE_H = 480;
+const mqMobile = window.matchMedia('(max-width: 820px)');
+const arenaWidth = () => mqMobile.matches ? ARENA_WORLD_WIDTH : ARENA_WIDE_WIDTH;
+const arenaHost = document.getElementById('game-container');
 
 const phaserGame = new Phaser.Game({
   type:            Phaser.AUTO,
-  width:           SCENE_W,
-  height:          SCENE_H,
+  width:           arenaWidth(),
+  height:          ARENA_HEIGHT,
   parent:          'game-container',
   backgroundColor: '#080810',
   render: {
@@ -58,12 +60,13 @@ const phaserGame = new Phaser.Game({
 });
 
 phaserGame.events.once('ready', () => {
+  handleResize();
   // add(key, sceneClass, autoStart, initData)
   phaserGame.scene.add('GameScene', GameScene, true, { state, combat });
 });
 
 // ── 4. HTML UI ────────────────────────────────────────────────────────────────
-const hud           = new HUD(state);
+new HUD(state);
 const statsPanel    = new StatsPanel(state);
 const battleStrip   = new BattleStrip(state, combat);
 const settingsMenu   = new SettingsMenu(state);
@@ -75,26 +78,6 @@ const mobileNav         = new MobileNav();
 const offlineModal      = new OfflineModal();
 const zoneMap           = new ZoneMap(state);
 new BattleInfoPanel(state);
-
-// Логирование боевых событий
-combat.register({
-  onPlayerAttack: ({ mob, damage, isCrit }) => {
-    if (isCrit) hud.logCombat(`⚡ КРИТ по ${mob.data.name}: ${damage} урона!`, 'crit');
-  },
-  onMobDeath: ({ mob, xpGained, goldGained, itemDrop }) => {
-    hud.logCombat(`☠ ${mob.data.name} убит! +${goldGained}g +${xpGained}XP`, 'kill');
-    if (itemDrop) hud.logCombat(`🎁 Дроп: ${itemDrop.name}`, 'level');
-  },
-  onPlayerDeath: ({ deathsOnWave, maxDeaths }) => {
-    const remaining = maxDeaths - deathsOnWave;
-    if (remaining > 0) {
-      hud.logCombat(`💀 Погиб! Ещё ${remaining} смерт${remaining === 1 ? 'ь' : 'и'} — откат волны`, 'hit');
-    }
-  },
-  onWaveRollback: ({ wave }) => {
-    hud.logCombat(`⬇️ Слишком сложно — возврат на волну ${wave}`, 'system');
-  },
-});
 
 // Пробрасываем combat в battleStrip для real-time обновлений
 combat.register({
@@ -129,20 +112,33 @@ menu.show();
 // ── 6. Resize ─────────────────────────────────────────────────────────────────
 // На мобилке (≤820px) макет резиновый — CSS @media управляет вёрсткой,
 // а scale() надо снять, иначе фиксированный слой 1280×720 «съёжится».
-const mqMobile = window.matchMedia('(max-width: 820px)');
 function handleResize() {
   const app = document.getElementById('app');
   if (!app) return;
+  resizeArena();
+  const dialog = document.getElementById('meta-overlay');
   if (mqMobile.matches) {
     app.style.transform = 'none';
     app.style.transformOrigin = '';
+    dialog.style.removeProperty('--meta-scale');
     return;
   }
   const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
   const x = (window.innerWidth - 1280 * scale) / 2;
   app.style.transformOrigin = 'top left';
   app.style.transform = `translate(${x}px, 0px) scale(${scale})`;
+  dialog.style.setProperty('--meta-scale', scale);
+  dialog.style.setProperty('--meta-left', `${x}px`);
 }
+function resizeArena() {
+  const width = arenaWidth();
+  const mobileHeight = mqMobile.matches && arenaHost.clientWidth > 0
+    ? Math.round(width * arenaHost.clientHeight / arenaHost.clientWidth) : ARENA_HEIGHT;
+  const height = Math.min(960, Math.max(ARENA_HEIGHT, mobileHeight));
+  const { gameSize, canvas } = phaserGame.scale;
+  if (canvas && (gameSize.width !== width || gameSize.height !== height)) phaserGame.scale.resize(width, height);
+}
+new ResizeObserver(resizeArena).observe(arenaHost);
 window.addEventListener('resize', handleResize);
 mqMobile.addEventListener('change', handleResize);
 handleResize();

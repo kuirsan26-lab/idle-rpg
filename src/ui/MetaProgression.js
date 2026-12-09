@@ -1,6 +1,8 @@
 import { ACHIEVEMENTS } from '../data/achievements.js';
 import { SHADOW_PERKS } from '../core/GameState.js';
 import { ZONES_MAP } from '../data/zones.js';
+import { glowFragment, PORTAL_LIGHTS } from '../phaser/scene/ambientGlow.js';
+import { attachShaderLayer } from './shaderLayer.js';
 
 const number = new Intl.NumberFormat('ru');
 const totalPoints = ACHIEVEMENTS.reduce((sum, item) => sum + item.pp, 0);
@@ -13,9 +15,6 @@ export class MetaProgression {
     this._build();
 
     window.game.openMetaProgression = (section = 'run') => this.open(section);
-    window.game.openAchievements = () => this.open('achievements');
-    window.game.openShadowMirror = () => this.open('mirror');
-    window.game.showPrestigeModal = () => this.open('run');
 
     this.dialog.addEventListener('click', event => this._handleClick(event));
     this.dialog.addEventListener('close', () => this._resumeAfterSummary());
@@ -138,6 +137,9 @@ export class MetaProgression {
       </footer>
       <div class="meta-toast" role="status" hidden></div>`;
     document.body.append(this.dialog);
+    attachShaderLayer(this.dialog.querySelector('.meta-portal'), glowFragment(PORTAL_LIGHTS, 'vPortrait', 'vPortrait'), {
+      className: 'meta-portal-glow', width: 540, height: 180,
+    });
   }
 
   open(section) {

@@ -59,7 +59,7 @@ src/
       SceneBackground.js— фон, земля, арена, факелы, wave banner
       SceneEntities.js  — игрок и мобы: спрайты, HP-бары, обновление визуалов
   ui/
-    HUD.js              — верхняя панель + скилл-кнопка + кнопки Ачивки/Классы
+    HUD.js              — верхняя панель, валюты, активный навык и уведомления о рубежах
     BattleStrip.js      — полоса боя: HP-бар, чипы с флагами, tooltip
     ClassTree.js        — ⚠️ НЕИСПОЛЬЗУЕМЫЙ файл (не импортируется в main.js)
     ClassTreeGraph.js   — классовый атлас, список, фильтры, карточка и изучение класса
@@ -94,26 +94,22 @@ public/
 ### Layout (1280×720, index.html)
 
 ```
-┌─────────────────────────────── #hud (52px) ───────────────────────────────┐
-│  класс · уровень · XP · золото · волна · убийства · 🏆Ачивки · 🌿Классы  │
-│  ⭐Переродиться · 🏆 Y ПО · ⚙️                                            │
-├─────────────────────────────── #skill-zone (40px) ─────────────────────────┤
-│  [кнопка скилла: иконка · название · кулдаун-бар]  описание скилла         │
-├─────────────────────────────── #battle-strip (52px) ──────────────────────┤
-│  [HP игрока] ⚔️  [прогресс волны X/N]  [чипы врагов 👑]                   │
-├────────────────────────────────────────────────────────────────────────────┤
-│  #battle-info-panel(160px) · #game-container · Phaser 620×480 · #stats-panel(300px) │
-│  зона/враги/убийства         центрирован flexbox              статы + апгрейды      │
-├────────────────────────────────────────────────────────────────────────────┤
-│                          #combat-log (96px)                                 │
-└────────────────────────────────────────────────────────────────────────────┘
+┌─────────────────────────── #hud (65px) ───────────────────────────────┐
+│ Класс · XP · золото · волна · убийства · Души · ПО · Метапрогрессия   │
+├───────────────────┬───────────────────────────────────────────────────┤
+│ #stats-panel      │ #arena · шапка зоны и #battle-strip              │
+│ Прокачка и статы  │ #game-container · Phaser 840×480                 │
+├───────────────────┤                                                   │
+│ #loot-panel       │                                                   │
+├───────────────────┴───────────────────────────────────────────────────┤
+│ #battle-footer · Классы · Герой · активный навык · Карта мира         │
+└───────────────────────────────────────────────────────────────────────┘
 
-Модалки: #class-modal-overlay · #prestige-modal-overlay · #settings-overlay
-         #meta-overlay · #class-graph-overlay
+Модалки: #settings-overlay · #meta-overlay · #class-graph-overlay
 Главное меню: #main-menu-overlay (position:absolute inset:0 z-index:500, внутри #app для масштабирования)
 ```
 
-**Десктоп**: `#app` (1280×720) масштабируется `transform: scale()` (`main.js → handleResize`).
+**Десктоп**: `#app` (1280×720) масштабируется `transform: scale()` (`main.js → handleResize`). Диалог метапрогрессии использует тот же масштаб и располагается под HUD.
 
 **Мобилка (v1.14.0, `@media (max-width:820px)`)**: reflow вместо scale. `handleResize()` снимает transform на `matchMedia('(max-width:820px)')`; `#app` → резиновый `100dvh` flex-column; HUD/skill/battle-strip переносятся; canvas `object-fit:contain`; `#stats-panel` → bottom-sheet (`body.stats-sheet-open`); нижний таб-бар `#mobile-tabbar` (`ui/MobileNav.js`) заменяет nav-иконки HUD; модалки резиновые (`calc(100vw-20px)`, `max-height:88dvh`).
 
@@ -123,7 +119,7 @@ public/
 GameState (EventBus)
   │
   ├── Combat.js          читает state.player, пишет HP, gold, XP, wave; вызывает checkAchievements()
-  │     └── колбэки → GameScene, BattleStrip, HUD
+  │     └── колбэки → GameScene, BattleStrip
   │
   ├── GameScene.js       слушает state.on('classChanged', 'waveStarted', ...)
   ├── StatsPanel.js      слушает state.on('statsChanged', 'goldChanged', ...)
@@ -141,14 +137,14 @@ GameState (EventBus)
 | `player:statsChanged` | **реальное** изменение статов: level-up, смена класса, апгрейд, престиж | StatsPanel, BattleStrip, GameScene (кеш maxHp), HUD |
 | `player:xpChanged` | XP прибавился без level-up (каждое убийство) | HUD (только XP-бар) |
 | `player:goldChanged` | изменилось золото | HUD, StatsPanel (кнопки апгрейдов) |
-| `player:levelUp` | новый уровень | HUD (лог + полный update), BattleStrip (уровень) |
+| `player:levelUp` | новый уровень | HUD (баннер и обновление), BattleStrip (уровень) |
 | `player:classChanged` | выбран класс | HUD, BattleStrip, GameScene (спрайт) |
-| `player:death` | смерть игрока | HUD (лог) |
+| `player:death` | смерть игрока | HUD (золото) |
 | `player:prestige` | перерождение | HUD, StatsPanel, BattleStrip |
 | `player:hpChanged` | изменилось текущее HP | HUD (XP-бар), BattleStrip (HP-бар), GameScene (HP-бар) |
-| `player:respawn` | респавн после смерти | HUD (лог), BattleStrip |
+| `player:respawn` | респавн после смерти | BattleStrip |
 | `player:prestigeShopChanged` | куплен апгрейд в магазине престижа | — |
-| `player:ppChanged` | изменилось количество ПО (всегда из achievementUnlocked) | HUD (счётчик ПО, кнопка престижа) |
+| `player:ppChanged` | изменилось количество ПО | HUD (счётчик ПО, стоимость навыка), MetaProgression |
 | `player:achievementUnlocked` | выполнено достижение `{ ach }` | MetaProgression (обновить список + тост) |
 
 > **Правило:** `player:statsChanged` — дорогое событие (вызывает пересчёт всего UI). Не эмитить из горячего пути (убийство, удар). Только при реальном изменении статов.
@@ -157,17 +153,16 @@ GameState (EventBus)
 
 | Событие | Когда | Подписчики |
 |---------|-------|-----------|
-| `combat:waveStarted` | начало волны | HUD (лог) |
-| `combat:waveCleared` | волна пройдена | HUD (лог + prestige-btn) |
-| `combat:waveRollback` | откат на предыдущую волну | HUD (лог) |
+| `combat:waveStarted` | начало волны | HUD, GameScene, BattleInfoPanel |
+| `combat:waveCleared` | волна пройдена | MetaProgression (награда за забег) |
 | `combat:killCountChanged` | изменился счётчик убийств | HUD (kills) |
-| `combat:milestone` | первое прохождение milestone-волны (wave % 10 === 0, новый рекорд) | HUD (флэш-оверлей, лог) |
+| `combat:milestone` | первое прохождение milestone-волны (wave % 10 === 0, новый рекорд) | HUD (флэш-оверлей) |
 
 ### Phaser init (критично)
 
 `scene: []` (пустой) + ручной `phaserGame.scene.add('GameScene', GameScene, true, { state, combat })` после события `ready`. Передавать `GameScene` напрямую в `scene:[]` нельзя — Phaser автостартует без данных.
 
-`Phaser.AUTO` выбирает рендерер. `render.antialias` и `render.roundPixels` задают пиксельное отображение арены 620×480. При обновлении движка проверяй загрузку арены и кадры боя в WebGL и Canvas 2D. Экран героя использует DOM, локальные CSS-эффекты и отдельный WebGL-слой для Воина. См. [эффекты иллюстраций героя](docs/hero-portrait-effects.md).
+`Phaser.AUTO` выбирает рендерер. Canvas арены имеет размер 840×480 на десктопе и ширину 620 на телефоне. На телефоне высота подстраивается под контейнер. Камера добавляет пространство вокруг фиксированных координат боя, а фон масштабируется с сохранением пропорций. `ambientGlow.js` задаёт координаты источников света в долях иллюстраций. Phaser рисует свечение между фоном и бойцами, WebGL-слой портала использует ту же формулу. Canvas 2D и режим уменьшенного движения показывают статичные фоны. При обновлении проверяй оба рендерера и смену зоны. См. [эффекты иллюстраций героя](docs/hero-portrait-effects.md).
 
 ### Глубины (depth) в Phaser
 
@@ -346,7 +341,7 @@ onPlayerAttack: burn → if rand < burn% → mob.burnTicks=4, mob.burnDmg=atk*0.
 
 **Новые поля GameState:** `bossKillCount`, `poisonKillCount` (сохраняются, не сбрасываются при престиже).
 
-Экран «Метапрогрессия» объединяет достижения, завершение забега и Зеркало Теней. Кнопки 🏆 и 💜 открывают нужный раздел. На телефоне разделы доступны через вкладки. Скрытые достижения показываются как `???` до выполнения. Предпросмотр награды и её начисление используют `GameState.getRunRewards()`. При подтверждении бой останавливается и возобновляется после закрытия итогов. [Памятка по метапрогрессии](docs/metaprogression.md).
+Экран «Метапрогрессия» объединяет достижения, завершение забега и Зеркало Теней. В HUD отображаются остатки Душ и ПО. На телефоне разделы доступны через вкладки. Скрытые достижения показываются как `???` до выполнения. Предпросмотр награды и её начисление используют `GameState.getRunRewards()`. При подтверждении бой останавливается и возобновляется после закрытия итогов. [Памятка по метапрогрессии](docs/metaprogression.md).
 
 ### Активные скиллы
 

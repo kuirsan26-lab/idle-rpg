@@ -27,7 +27,7 @@ export class MobileNav {
       <button class="mtab" data-action="stats"><span class="mtab-icon">📊</span>Статы</button>
       <button class="mtab" data-action="classes"><span class="mtab-icon">🌿</span>Классы</button>
       <button class="mtab" data-action="inventory"><span class="mtab-icon">🛡</span>Герой</button>
-      <button class="mtab" data-action="achievements" aria-label="Метапрогрессия"><span class="mtab-icon">🏆</span>Мета</button>
+      <button class="mtab" data-action="meta" aria-label="Метапрогрессия"><span class="mtab-icon">✦</span>Мета</button>
       <button class="mtab" data-action="settings"><span class="mtab-icon">⚙️</span>Ещё</button>
     `;
     app.appendChild(bar);
@@ -50,7 +50,7 @@ export class MobileNav {
       if (!g) return;
       if      (action === 'classes')      g.openClassGraph   && g.openClassGraph();
       else if (action === 'inventory')    g.openHero         && g.openHero();
-      else if (action === 'achievements') g.openAchievements && g.openAchievements();
+      else if (action === 'meta')         g.openMetaProgression?.();
       else if (action === 'settings')     g.openSettings     && g.openSettings();
     });
 

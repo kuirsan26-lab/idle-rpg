@@ -1,5 +1,5 @@
 /**
- * HUD: верхняя панель + журнал боя + управление Prestige
+ * HUD: верхняя панель, активный навык и уведомления о рубежах.
  */
 import { CLASS_MAP, BRANCH_COLORS } from '../data/classes.js';
 import { xpForLevel } from '../core/GameState.js';
@@ -12,7 +12,6 @@ export class HUD {
 
     this._update();
     this._updateSkillBtn();
-    this._updateSouls();
 
     this._unsubs = [
       state.on('player:inventoryChanged', () => this._updateInvCount()),
@@ -20,43 +19,22 @@ export class HUD {
       state.on('player:goldChanged',      () => { this._updateGold(); this._updateSkillUpgrade(); }),
       state.on('player:xpChanged',        () => this._updateXp()),
       state.on('player:skillLevelChanged', () => { this._updateSkillBtn(); }),
-      state.on('player:levelUp',          (d) => { this._update(); this._updatePrestigeBtn(); this._log(`🎉 Уровень ${d.level}!`, 'level'); this._showLevelUpBanner(d.level); }),
+      state.on('player:levelUp',          (d) => { this._update(); this._showLevelUpBanner(d.level); }),
       state.on('player:classChanged',     () => { this._update(); this._updateSkillBtn(); }),
       state.on('combat:killCountChanged', () => this._updateKills()),
-      state.on('combat:waveCleared',      (d) => { this._log(`✅ Волна ${d.wave} пройдена`, 'wave'); this._updatePrestigeBtn(); }),
-      state.on('combat:waveStarted',      (d) => {
-        const txt = d.isBoss ? `⚠️ ВОЛНА ${d.wave} — появился БОСС!` : `⚔️ Волна ${d.wave}`;
-        this._log(txt, d.isBoss ? 'kill' : 'wave');
-      }),
-      state.on('player:death',    () => { this._log('💀 Вы погибли! Возрождение...', 'death'); this._updateGold(); }),
-      state.on('player:respawn',  () => this._log('✨ Возрождение!', 'wave')),
-      state.on('player:prestige', (d) => {
-        this._log(`⭐ ПЕРЕРОЖДЕНИЕ #${d.count}!`, 'player:prestige');
+      state.on('combat:waveStarted', () => this._updateKills()),
+      state.on('player:death', () => this._updateGold()),
+      state.on('player:prestige', () => {
         this._update();
         this._updateInvCount();
         this._updateSkillBtn();
       }),
-      state.on('player:ppChanged',      () => { this._updatePrestigeBtn(); this._updateSkillUpgrade(); }),
-      state.on('shadow:soulsChanged',   () => this._updateSouls()),
-      state.on('shadow:perkBought',     () => this._updateSouls()),
+      state.on('player:ppChanged',      () => { this._updateCurrencies(); this._updateSkillUpgrade(); }),
+      state.on('shadow:soulsChanged',   () => this._updateCurrencies()),
+      state.on('shadow:perkBought',     () => this._updateCurrencies()),
 
       state.on('player:prestigeShopChanged', () => this._syncAutoCast()),
-      state.on('combat:milestone', (d) => {
-        this._showMilestone(d);
-        if (d.isNewRecord) {
-          const bonusTxt = d.bonusGold > 0 ? ` +${this._fmt(d.bonusGold)}🪙` : '';
-          this._log(`🏆 НОВЫЙ РЕКОРД! Волна ${d.wave} пройдена!${bonusTxt}`, 'level');
-        } else {
-          this._log(`⭐ Рубеж: волна ${d.wave} пройдена!`, 'wave');
-        }
-      }),
-      state.on('player:skillTriggered', ({ skill }) => {
-        this._log(`⚡ Скилл: ${skill.icon} ${skill.name}!`, 'wave');
-      }),
-      state.on('player:classDiscovered', ({ totalDiscovered }) => {
-        this._log(`🔍 Новый класс открыт! (открыто: ${totalDiscovered})`, 'level');
-      }),
-      state.on('zone:completed', () => this._updatePrestigeBtn()),
+      state.on('combat:milestone', (d) => this._showMilestone(d)),
     ];
 
     this._milestoneTimeout = null;
@@ -182,8 +160,7 @@ export class HUD {
     this._updateXp();
     this._updateGold();
     this._updateKills();
-    this._updatePrestigeBtn();
-    this._updateSouls();
+    this._updateCurrencies();
   }
 
   _updateClass() {
@@ -226,45 +203,14 @@ export class HUD {
     document.getElementById('hud-gold').textContent = this._fmt(this.state.gold);
   }
 
-  _updateSouls() {
-    const el = document.getElementById('hud-souls-count');
-    if (el) el.textContent = this._fmt(this.state.souls || 0);
+  _updateCurrencies() {
+    document.getElementById('hud-souls-count').textContent = this._fmt(this.state.souls);
+    document.getElementById('hud-pp').textContent = this._fmt(this.state.prestigePoints);
   }
 
   _updateKills() {
     document.getElementById('hud-kills').textContent = this._fmt(this.state.totalKills);
     document.getElementById('hud-wave').textContent  = this.state.currentWave;
-  }
-
-  _updatePrestigeBtn() {
-    const canDo = this.state.canEndRun();
-    const btn   = document.getElementById('prestige-btn');
-    const hudPp = document.getElementById('hud-pp');
-    const area  = document.getElementById('prestige-area');
-
-    // Контекстная видимость: кнопка появляется только после победы над боссом Зоны 1
-    if (area) {
-      if (canDo) {
-        if (!this._prestigeAreaShown) {
-          // Первый раз показываем — анимация fadeIn
-          area.style.display = 'flex';
-          area.style.animation = 'endRunFadeIn 400ms ease';
-          this._prestigeAreaShown = true;
-        } else {
-          area.style.display = 'flex';
-        }
-      } else {
-        area.style.display = 'none';
-        this._prestigeAreaShown = false;
-      }
-    }
-
-    if (btn) {
-      btn.disabled    = !canDo;
-      btn.textContent = '⚡ Завершить ран';
-      btn.title       = canDo ? 'Завершить забег и получить Души' : 'Победите босса Тёмного Леса';
-    }
-    if (hudPp) hudPp.textContent = this.state.prestigePoints;
   }
 
   // ── Milestone overlay ─────────────────────────────────────────────────────────
@@ -302,54 +248,6 @@ export class HUD {
   }
 
   // ── Журнал боя ────────────────────────────────────────────────────────────────
-  _log(text, type = '') {
-    const container = document.getElementById('log-entries');
-    if (!container) return;
-
-    // Map event type → colored CSS class
-    const typeClass = this._logClass(type, text);
-
-    const el = document.createElement('div');
-    el.className = `log-entry ${type} ${typeClass}`.trim();
-    const time = document.createElement('time');
-    time.textContent = this._time();
-    const message = document.createElement('span');
-    message.textContent = text;
-    el.append(time, message);
-    container.prepend(el);
-
-    // Лимит записей
-    while (container.children.length > 80) {
-      container.removeChild(container.lastChild);
-    }
-  }
-
-  /** Determine a typed CSS class for the log entry */
-  _logClass(type, text) {
-    if (type === 'kill')           return 'log-kill';
-    if (type === 'level')          return 'log-level';
-    if (type === 'death')          return 'log-hit';
-    if (type === 'prestige' || type === 'player:prestige') return 'log-level';
-    if (type === 'wave')           return 'log-attack';
-    if (type === 'crit' || type === 'hit') return 'log-hit';
-    if (type === 'skill')          return 'log-skill';
-    // Fallback: detect from text content
-    const t = text.toLowerCase();
-    if (t.includes('скилл') || t.includes('⚡')) return 'log-skill';
-    if (t.includes('уровень') || t.includes('перерождение') || t.includes('рекорд') || t.includes('открыт')) return 'log-level';
-    if (t.includes('убит') || t.includes('пройдена') || t.includes('boss')) return 'log-kill';
-    if (t.includes('волна') || t.includes('⚔')) return 'log-attack';
-    if (t.includes('погиб') || t.includes('смерт')) return 'log-hit';
-    return '';
-  }
-
-  logCombat(text, type) { this._log(text, type); }
-
-  _time() {
-    const d = new Date();
-    return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;
-  }
-
   _fmt(n) {
     if (n >= 1_000_000_000) return (n / 1_000_000_000).toFixed(1) + 'B';
     if (n >= 1_000_000)     return (n / 1_000_000).toFixed(1) + 'M';

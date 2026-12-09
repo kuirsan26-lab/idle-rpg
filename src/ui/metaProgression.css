@@ -8,10 +8,12 @@
   border: 1px solid #a25b45;
   border-radius: 12px;
   box-shadow: inset 0 0 0 3px #24111a, 0 12px 50px #000b;
-  inset: clamp(40px, 5.5vh, 60px) 0 0;
-  margin: 0 auto auto;
-  width: min(1600px, calc(100vw - 28px));
-  height: min(900px, calc(100dvh - clamp(40px, 5.5vh, 60px) - 12px));
+  inset: calc(65px * var(--meta-scale, 1)) auto auto var(--meta-left, 0px);
+  margin: 0;
+  width: 1280px;
+  height: 655px;
+  transform: scale(var(--meta-scale, 1));
+  transform-origin: top left;
   max-width: none;
   max-height: none;
   padding: 8px;
@@ -99,11 +101,23 @@
 .meta-purchase-status { margin: 0; padding: 3px 10px; color: var(--meta-violet); font-size: 12px; min-height: 20px; }
 .meta-run-content { padding: 0 9px 9px; display: grid; align-content: start; gap: 8px; }
 .meta-portal {
-  aspect-ratio: 3.05;
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 3;
   border: 1px solid #713345;
   border-radius: 7px;
+  overflow: hidden;
   background: linear-gradient(180deg, transparent 75%, #12081399), url('/backgrounds/meta-portal.jpg') center / cover, #21152b;
 }
+.meta-portal-glow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+@media (prefers-reduced-motion: reduce) { .meta-portal-glow { display: none; } }
 .meta-run-action { text-align: center; }
 .meta-run-action p { margin: 0 0 6px; font-size: 13px; color: #e8b3a5; }
 #meta-overlay .meta-primary {
@@ -163,7 +177,7 @@
 }
 
 @media (max-width: 1030px) {
-  #meta-overlay { inset: 5px 0 auto; width: calc(100vw - 12px); height: calc(100dvh - 10px); }
+  #meta-overlay { inset: 5px 0 auto; margin: 0 auto; transform: none; width: calc(100vw - 12px); height: calc(100dvh - 10px); }
   .meta-tabs { display: grid; grid-template-columns: 1fr .8fr .9fr; gap: 5px; }
   #meta-overlay .meta-tabs button { font-size: clamp(12px, 3.2vw, 16px); padding: 7px 2px; }
   #meta-overlay .meta-tabs button[aria-pressed="true"] { border-color: #bd6265; background: linear-gradient(#672834, #38121e); }
@@ -178,5 +192,5 @@
   .meta-header p { font-size: 12px; }
   .meta-header { padding-inline: 33px; }
   #meta-overlay .meta-close { right: 5px; padding: 6px 7px; }
-  .meta-portal { max-height: 210px; }
+  .meta-portal { width: min(100%, 630px); justify-self: center; }
 }

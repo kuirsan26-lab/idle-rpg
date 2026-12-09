@@ -3,13 +3,49 @@
  * Устанавливается на GameScene.prototype
  */
 
-const SCENE_W  = 620;
-const SCENE_H  = 480;
+import Phaser from 'phaser';
+import { ARENA_HEIGHT, ARENA_WIDE_WIDTH, ARENA_WORLD_WIDTH } from './arenaSize.js';
+import { ARENA_LIGHTS, glowFragment } from './ambientGlow.js';
+
+const SCENE_W = ARENA_WORLD_WIDTH;
+const SCENE_H = ARENA_HEIGHT;
 const GROUND_Y = 310;
 
 export function installBackground(proto) {
   proto._addArenaBackground = function(key) {
-    return this.add.image(0, 0, key).setOrigin(0).setDisplaySize(SCENE_W, SCENE_H).setDepth(1);
+    return this.add.image(SCENE_W / 2, SCENE_H / 2, key).setDepth(1);
+  };
+
+  proto._layoutArena = function({ width, height } = this.scale.gameSize) {
+    const camera = this.cameras.main;
+    camera.setViewport(0, 0, width, height);
+    camera.setScroll((SCENE_W - width) / 2, (SCENE_H - height) / 2);
+    for (const background of [this._bgImage, this._fadingBackground]) {
+      if (!background) continue;
+      const factor = Math.max(width / background.width, height / background.height);
+      background.setScale(factor);
+    }
+    if (this._arenaGlow && this._bgImage) {
+      this._arenaGlow.setSize(this._bgImage.displayWidth, this._bgImage.displayHeight);
+    }
+    this.deathOverlay?.setSize(width, height);
+  };
+
+  proto._setArenaGlow = function() {
+    this._arenaGlow?.destroy();
+    this._arenaGlow = null;
+    const key = this._bgImage?.texture.key;
+    const lights = ARENA_LIGHTS[key];
+    if (!lights || this.renderer.type !== Phaser.WEBGL || this._arenaMotion.matches) return;
+    this._arenaGlow = this.add.shader({
+      name: `ambient-${key}`,
+      fragmentSource: glowFragment(lights, 'outTexCoord', 'vec2(outTexCoord.x, 1.0 - outTexCoord.y)'),
+      setupUniforms: setUniform => {
+        setUniform('uTime', this.time.now / 1000);
+        setUniform('uOpacity', this._bgImage.alpha);
+      },
+    }, SCENE_W / 2, SCENE_H / 2, this._bgImage.displayWidth, this._bgImage.displayHeight);
+    this._arenaGlow.setDepth(2).setBlendMode(Phaser.BlendModes.SCREEN);
   };
 
   proto._updateBackground = function() {
@@ -18,6 +54,8 @@ export function installBackground(proto) {
 
     const previous = this._bgImage;
     this._bgImage = this._addArenaBackground(key);
+    this._layoutArena();
+    this._setArenaGlow();
     if (!previous) return;
 
     this.tweens.killTweensOf(previous);
@@ -36,11 +74,21 @@ export function installBackground(proto) {
   };
 
   proto._createBackground = function() {
+    this._arenaMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const syncMotion = () => this._setArenaGlow();
+    this._arenaMotion.addEventListener('change', syncMotion);
+    this.scale.on('resize', this._layoutArena, this);
+    this.events.once('shutdown', () => {
+      this._arenaMotion.removeEventListener('change', syncMotion);
+      this.scale.off('resize', this._layoutArena, this);
+    });
+    this._layoutArena();
     this._updateBackground();
     if (!this._bgImage) {
+      const gutter = (SCENE_W - ARENA_WIDE_WIDTH) / 2;
       const g = this.add.graphics();
       g.fillGradientStyle(0x050210, 0x050210, 0x120418, 0x120418, 1);
-      g.fillRect(0, 0, SCENE_W, GROUND_Y);
+      g.fillRect(gutter, -240, ARENA_WIDE_WIDTH, GROUND_Y + 240);
       g.fillStyle(0xc8a0ff, 0.20); g.fillCircle(520, 45, 28);
       g.fillStyle(0x050210, 0.55);  g.fillCircle(532, 39, 26);
       const stars = this.add.graphics();
@@ -68,7 +116,7 @@ export function installBackground(proto) {
       );
       const ground = this.add.graphics().setDepth(1);
       ground.fillGradientStyle(0x1a0510, 0x1a0510, 0x0d0210, 0x0d0210, 1);
-      ground.fillRect(0, GROUND_Y, SCENE_W, SCENE_H - GROUND_Y);
+      ground.fillRect(gutter, GROUND_Y, ARENA_WIDE_WIDTH, SCENE_H + 240 - GROUND_Y);
       ground.lineStyle(2, 0x3a1a1a, 0.9);
       ground.lineBetween(0, GROUND_Y, SCENE_W, GROUND_Y);
     }
@@ -80,8 +128,9 @@ export function installBackground(proto) {
       stroke: '#000', strokeThickness: 3,
     }).setOrigin(0.5).setAlpha(0).setDepth(10);
 
-    this.deathOverlay = this.add.rectangle(0, 0, SCENE_W, SCENE_H, 0x000000, 0)
-      .setOrigin(0).setDepth(20);
+    const { width, height } = this.scale.gameSize;
+    this.deathOverlay = this.add.rectangle(0, 0, width, height, 0x000000, 0)
+      .setOrigin(0).setScrollFactor(0).setDepth(20);
     this.deathText = this.add.text(SCENE_W / 2, SCENE_H / 2 - 24, '💀  ВЫ ПОГИБЛИ', {
       fontSize: '26px', fill: '#ff4444', fontFamily: 'Segoe UI', fontStyle: 'bold',
       stroke: '#000', strokeThickness: 5,

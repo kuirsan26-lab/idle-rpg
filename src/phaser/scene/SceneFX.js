@@ -5,9 +5,6 @@
 import { heroAnimKey } from './heroAnims.js';
 import { PLAYER_X, PLAYER_Y } from './SceneEntities.js';
 
-const SCENE_W  = 620;
-const SCENE_H  = 480;
-
 export function installFX(proto) {
   // ── Хелперы ──────────────────────────────────────────────────────────────────
 
@@ -113,8 +110,8 @@ export function installFX(proto) {
     this._playHeroAnim('hit');
     if (this.combat.mobs[0]?.data?.isBoss) this.cameras.main.shake(110, 0.012);
 
-    const flash = this.add.rectangle(0, 0, SCENE_W, SCENE_H, 0x8b0000, 0.18)
-      .setOrigin(0).setDepth(15);
+    const flash = this.add.rectangle(0, 0, this.scale.gameSize.width, this.scale.gameSize.height, 0x8b0000, 0.18)
+      .setOrigin(0).setScrollFactor(0).setDepth(15);
     this.tweens.add({ targets: flash, alpha: 0, duration: 220, onComplete: () => flash.destroy() });
 
     // Hit flash на игроке
