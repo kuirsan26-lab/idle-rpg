@@ -1,5 +1,5 @@
 /**
- * Phaser 3 сцена: тонкий оркестратор
+ * Боевая сцена Phaser: тонкий оркестратор
  * Логика вынесена в миксины: SceneBackground, SceneEntities, SceneFX
  */
 import Phaser from 'phaser';

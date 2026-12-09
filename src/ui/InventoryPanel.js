@@ -1,5 +1,6 @@
 import { CLASS_MAP } from '../data/classes.js';
 import { RARITY_COLOR, RARITY_LABEL, ITEM_TYPE_ICON, ITEM_TYPE_LABEL, formatBonuses, SELL_VALUE } from '../data/items.js';
+import { createHeroPortrait } from './heroPortrait.js';
 
 const SLOTS = ['weapon', 'armor', 'accessory'];
 const number = new Intl.NumberFormat('ru', { maximumFractionDigits: 1 });
@@ -197,7 +198,6 @@ export class InventoryPanel {
     bonusLine.textContent = bonuses ? `От снаряжения · ${bonuses}` : '';
 
     const art = this.state.getHeroArt();
-    this.doll.toggleAttribute('data-rogue-weather', this.state.currentClass === 'rogue' && art.id === 'rogue_class');
     if (this.art.dataset.heroArt === art.id) return;
     this.art.dataset.heroArt = art.id;
     this.art.dataset.layout = art.portrait ? 'portrait' : 'sheet';
@@ -206,7 +206,7 @@ export class InventoryPanel {
     image.draggable = false;
     if (art.portrait) {
       image.src = `/sprites/heroes/${art.portrait}`;
-      this.art.replaceChildren(image);
+      this.art.replaceChildren(createHeroPortrait(image, art.id));
     } else {
       const frame = document.createElement('div');
       frame.className = 'hero-sprite-frame';

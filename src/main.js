@@ -47,9 +47,10 @@ const phaserGame = new Phaser.Game({
   height:          SCENE_H,
   parent:          'game-container',
   backgroundColor: '#080810',
-  antialias:       false,
-  roundPixels:     true,
-  resolution:      window.devicePixelRatio || 1,
+  render: {
+    antialias: false,
+    roundPixels: true,
+  },
   scene:           [],      // ← пусто, добавим вручную
   scale: {
     mode:       Phaser.Scale.NONE,
