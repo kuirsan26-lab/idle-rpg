@@ -1,15 +1,33 @@
-# Иллюстрация и портрет Воина первого круга
+# Арт Воина первого круга
 
 Воин отдыхает у жаровни на крепостной стене. Волосы и открытое лицо связывают его с Новичком. Доспех состоит из стёганки, простой кирасы, наплечника и наручей. Бордовый плащ, прямой меч и деревянный щит сохраняют характер класса.
 
 | Ассет | Назначение |
 | --- | --- |
+| [hero_warrior_arena.png](../public/sprites/heroes/hero_warrior_arena.png) | Прозрачный боевой лист 512×512, 16 кадров по 128×128 |
+| [hero_warrior_arena.json](../public/sprites/heroes/hero_warrior_arena.json) | Четыре кадра на стойку, атаку, попадание и гибель |
 | [hero_warrior_brazier.jpg](../public/sprites/heroes/hero_warrior_brazier.jpg) | Иллюстрация для экрана «Герой», 1122×1402, JPEG с качеством 92 |
 | [hero_warrior_bust.png](../public/sprites/heroes/hero_warrior_bust.png) | Прозрачный портрет 256×256 для верхней панели и Атласа |
 
 Прежняя [иллюстрация Воина](../public/sprites/heroes/hero_warrior_portrait.jpg) служит референсом сцены. Раскладка новой иллюстрации и точки бликов описаны в [эффектах портретов](hero-portrait-effects.md). Паладин наследует иллюстрацию, портрет и эффекты по пути развития класса.
 
+На боевом листе персонаж смотрит вправо. Кадры собраны с общим масштабом 0,385, выборкой ближайшего пикселя и порогом альфа-канала 128. Опора проходит по `y = 112`. Размер кадра и порядок анимаций сверяются с `hero_warrior_arena.json`.
+
 ## Промпты встроенного ImageGen
+
+### Боевой лист
+
+Референсы по порядку — [новая сцена Воина](../public/sprites/heroes/hero_warrior_brazier.jpg), [лист Лучника](../public/sprites/heroes/hero_archer_arena.png) и [прежний боевой лист Воина](https://github.com/kuirsan26-lab/idle-rpg/blob/e271d12/public/sprites/heroes/hero_warrior_arena.png). Запрошен прозрачный фон.
+
+```text
+undefined
+```
+
+Вторым проходом ImageGen убрал остатки колчана, перенесённые с референса Лучника.
+
+```text
+Precisely edit this existing transparent character sprite sheet. In every frame where visible, REMOVE the small pale cluster of three feather-like sticks poking up from behind the character's far shoulder, particularly in the idle row, final attack pose and hit row. It is an accidental archer's quiver. Restore transparent background in the space it occupied, keep the red scarf and the dark hair contours distinct, and remove any dark tube attached to those feather tips. Character carries only his existing wooden shield and sword; his back has only the short red cloak. Preserve exact 4x4 arrangement, poses, all 16 silhouettes, proportions, pixel texture, colors, eyes, bare head, sword and shield, and transparent surroundings. Do not redesign any other details; do not modify any frame that has no quiver. Keep the wide gutters clear and no background or text.
+```
 
 ### Иллюстрация
 
