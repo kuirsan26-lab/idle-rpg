@@ -197,6 +197,7 @@ export class InventoryPanel {
     bonusLine.textContent = bonuses ? `От снаряжения · ${bonuses}` : '';
 
     const art = this.state.getHeroArt();
+    this.doll.toggleAttribute('data-rogue-weather', this.state.currentClass === 'rogue' && art.id === 'rogue_class');
     if (this.art.dataset.heroArt === art.id) return;
     this.art.dataset.heroArt = art.id;
     this.art.dataset.layout = art.portrait ? 'portrait' : 'sheet';

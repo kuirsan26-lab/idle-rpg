@@ -87,6 +87,69 @@
 .hero-art .hero-sprite-frame { width: min(65%, 380px); aspect-ratio: 1; position: relative; overflow: hidden; }
 .hero-art[data-layout="sheet"] img { height: 100%; width: auto; max-width: none; image-rendering: pixelated; }
 
+.hero-weather { display: none; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  #inventory-overlay[open] [data-rogue-weather] .hero-weather { display: block; }
+}
+.hero-weather::before {
+  content: '';
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse at 81% 17%, #b8d7ff88, #84a5ea30 35%, transparent 69%),
+    radial-gradient(ellipse at 77% 95%, #8ab3ff42, transparent 53%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: hero-storm-light 15s ease-out infinite;
+}
+.hero-weather-rain {
+  position: absolute; inset: 0; overflow: hidden;
+  mask-image: linear-gradient(110deg, #0009, #0003 37%, #0005 58%, #000e 82%);
+}
+.hero-weather-rain::before, .hero-weather-rain::after {
+  content: '';
+  position: absolute; inset: -280px -24% -120px;
+  rotate: 13deg;
+  animation: hero-rain-fall var(--hero-rain-speed) linear infinite;
+}
+.hero-weather-rain::before {
+  --hero-rain-step: 190px;
+  --hero-rain-speed: .78s;
+  --hero-rain-streak: linear-gradient(180deg, transparent 83%, #c3d6fa65 98%, transparent);
+  background:
+    var(--hero-rain-streak) 7% 17px / 1px var(--hero-rain-step) repeat-y,
+    var(--hero-rain-streak) 17% 97px / 1px var(--hero-rain-step) repeat-y,
+    var(--hero-rain-streak) 27% 153px / 1px var(--hero-rain-step) repeat-y,
+    var(--hero-rain-streak) 39% 51px / 1px var(--hero-rain-step) repeat-y,
+    var(--hero-rain-streak) 47% 128px / 1px var(--hero-rain-step) repeat-y,
+    var(--hero-rain-streak) 56% 22px / 1px var(--hero-rain-step) repeat-y,
+    var(--hero-rain-streak) 62% 181px / 1px var(--hero-rain-step) repeat-y,
+    var(--hero-rain-streak) 73% 76px / 1px var(--hero-rain-step) repeat-y,
+    var(--hero-rain-streak) 81% 126px / 1px var(--hero-rain-step) repeat-y,
+    var(--hero-rain-streak) 89% 31px / 1px var(--hero-rain-step) repeat-y,
+    var(--hero-rain-streak) 96% 109px / 1px var(--hero-rain-step) repeat-y;
+}
+.hero-weather-rain::after {
+  --hero-rain-step: 230px;
+  --hero-rain-speed: .59s;
+  --hero-rain-streak: linear-gradient(180deg, transparent 80%, #d2e3ffae 99%, transparent);
+  background:
+    var(--hero-rain-streak) 10% 184px / 1px var(--hero-rain-step) repeat-y,
+    var(--hero-rain-streak) 21% 85px / 1px var(--hero-rain-step) repeat-y,
+    var(--hero-rain-streak) 32% 4px / 1px var(--hero-rain-step) repeat-y,
+    var(--hero-rain-streak) 44% 207px / 1px var(--hero-rain-step) repeat-y,
+    var(--hero-rain-streak) 54% 107px / 1px var(--hero-rain-step) repeat-y,
+    var(--hero-rain-streak) 65% 35px / 1px var(--hero-rain-step) repeat-y,
+    var(--hero-rain-streak) 77% 165px / 1px var(--hero-rain-step) repeat-y,
+    var(--hero-rain-streak) 86% 13px / 1px var(--hero-rain-step) repeat-y,
+    var(--hero-rain-streak) 94% 93px / 1px var(--hero-rain-step) repeat-y;
+}
+@keyframes hero-rain-fall { to { transform: translateY(var(--hero-rain-step)); } }
+@keyframes hero-storm-light {
+  0%, 17%, 22%, 100% { opacity: 0; }
+  18% { opacity: .8; }
+  19.5% { opacity: .25; }
+}
+
 .hero-sheet-identity { position: absolute; inset: 12px 14px auto; z-index: 1; text-shadow: 0 2px 6px #000, 0 1px 2px #000; }
 #hero-level { font-size: 13px; font-weight: bold; color: var(--hero-gold); margin-bottom: 3px; }
 #hero-class-name { font-size: clamp(24px, 3.2vw, 42px); line-height: 1.07; overflow-wrap: anywhere; }
