@@ -65,6 +65,20 @@
   background: radial-gradient(ellipse, #ffe6afbc, #feb45a6b 29%, #e97c2c34 47%, transparent 72%);
   animation-duration: 4.7s;
 }
+
+.hero-portrait-crystal {
+  background: radial-gradient(ellipse, #b5ffffa0, #57d8ff58 20%, #478dff24 43%, transparent 70%);
+  mix-blend-mode: screen;
+  animation: hero-crystal-pulse 3.6s ease-in-out infinite alternate;
+  transition: filter .25s ease;
+}
+@keyframes hero-crystal-pulse {
+  from { opacity: .38; transform: scale(.85); }
+  to { opacity: .9; transform: scale(1.13); }
+}
+@media (hover: hover) {
+  .hero-figure:hover .hero-portrait-crystal { filter: brightness(1.4); }
+}
 @keyframes hero-firelight {
   0%, 100% { opacity: .73; transform: scale(.93); }
   13%, 46%, 86% { opacity: .45; transform: scale(.89); }

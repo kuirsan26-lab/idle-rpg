@@ -18,6 +18,11 @@ const CLASS_ART = new Map([
     footOrigin: 0.875, displaySize: 150, portrait: 'hero_rogue_passage.jpg',
     hudPortrait: 'hero_rogue_portrait.jpg',
   }],
+  ['mage', {
+    id: 'mage_class', branch: 'mage', sheet: 'hero_mage_arena', frameSize: 128,
+    footOrigin: 0.875, displaySize: 150, portrait: 'hero_mage_study.jpg',
+    hudPortrait: 'hero_mage_portrait.png',
+  }],
 ]);
 
 export const HERO_ART = [...CLASS_ART.values()];
