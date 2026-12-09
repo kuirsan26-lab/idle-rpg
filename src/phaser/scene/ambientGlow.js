@@ -6,12 +6,21 @@ const ember = [1, .18, .42];
 
 const warm = (x, y, rx, ry, strength = .25) => [x, y, rx, ry, ...amber, strength, .31];
 const cool = (x, y, rx, ry, strength = .18) => [x, y, rx, ry, ...moon, strength, .12];
+const candle = (x, y, radius) => [
+  warm(x, y, radius, radius * 1.65, .42),
+  [x, y, radius * .32, radius * .43, 1, .77, .44, .54, .24],
+];
 
 // Центры и размеры заданы в долях исходной иллюстрации, сверху вниз.
 export const ARENA_LIGHTS = {
   arena_forest: [warm(.12, .53, .135, .12), warm(.97, .55, .108, .098), cool(.697, .32, .114, .096)],
-  arena_catacombs: [warm(.093, .52, .105, .13), warm(.24, .52, .065, .085, .17),
-    warm(.907, .53, .105, .124), cool(.505, .43, .14, .15, .12)],
+  arena_catacombs: [
+    ...candle(.015, .475, .047), ...candle(.081, .510, .074),
+    ...candle(.925, .505, .074), ...candle(.989, .476, .047),
+    ...candle(.089, .682, .079), ...candle(.891, .676, .079),
+    warm(.238, .527, .055, .074, .36), warm(.316, .532, .043, .065, .29),
+    warm(.786, .527, .058, .078, .36), cool(.505, .43, .14, .15, .12),
+  ],
   arena_volcano: [[.885, .408, .17, .15, ...lava, .31, .29], [.095, .47, .12, .115, ...lava, .22, .27],
     [.595, .485, .19, .071, ...lava, .13, .18]],
   arena_skyfort: [warm(.041, .433, .104, .12), warm(.969, .442, .095, .105), cool(.678, .31, .175, .104)],

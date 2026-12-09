@@ -1,5 +1,5 @@
 /**
- * Правая панель: характеристики + магазин улучшений
+ * Панель покупки боевых улучшений
  */
 import { UPGRADES_LIST, upgradeCost } from '../core/GameState.js';
 
@@ -11,12 +11,10 @@ export class StatsPanel {
 
     this._renderUpgrades();
     this._bindControls();
-    this._updateStats();
-
     this._unsubs = [
-      state.on('player:statsChanged', () => { this._updateStats(); this._refreshAllUpgrades(); }),
-      state.on('player:goldChanged',  () => { this._updateStats(); this._updateButtonStates(); }),
-      state.on('player:prestige',     () => { this._updateStats(); this._refreshAllUpgrades(); }),
+      state.on('player:statsChanged', () => this._refreshAllUpgrades()),
+      state.on('player:goldChanged', () => this._updateButtonStates()),
+      state.on('player:prestige', () => this._refreshAllUpgrades()),
       state.on('player:prestigeShopChanged', () => this._syncAutoBuy()),
     ];
   }
@@ -59,44 +57,6 @@ export class StatsPanel {
 
   destroy() {
     this._unsubs.forEach(u => u());
-  }
-
-  _updateStats() {
-    const s = this.state.getStats();
-
-    const set = (id, val) => {
-      const el = document.getElementById(id);
-      if (el) el.textContent = val;
-    };
-
-    set('stat-hp',       this._fmt(s.maxHp));
-    set('stat-atk',      this._fmt(s.atk));
-    set('stat-def',      this._fmt(s.def));
-    set('stat-spd',      s.spd.toFixed(2));
-    set('stat-crit',     s.crit.toFixed(1));
-    set('stat-critdmg',  s.critDmg.toFixed(0));
-    set('stat-xpmult',   s.xpMult.toFixed(2));
-    set('stat-goldmult', s.goldMult.toFixed(2));
-    set('stat-prestmult', this.state.prestigeCount > 0 ? `#${this.state.prestigeCount} (${this.state.prestigePoints} ПО)` : '—');
-
-    this._setStatRow('stat-row-dodge',       'stat-dodge',       s.dodge       > 0, s.dodge.toFixed(1));
-    this._setStatRow('stat-row-lifesteal',   'stat-lifesteal',   s.lifesteal   > 0, s.lifesteal.toFixed(1));
-    this._setStatRow('stat-row-thorns',      'stat-thorns',      s.thorns      > 0, s.thorns.toFixed(1));
-    this._setStatRow('stat-row-magicshield', 'stat-magicshield', s.magicShield > 0, s.magicShield.toFixed(1));
-    this._setStatRow('stat-row-pierce',      'stat-pierce',      s.pierce      > 0, s.pierce.toFixed(1));
-    this._setStatRow('stat-row-deathblow',   'stat-deathblow',   s.deathblow   > 0, s.deathblow.toFixed(1));
-    this._setStatRow('stat-row-poison',      'stat-poison',      s.poison      > 0, s.poison.toFixed(1));
-    this._setStatRow('stat-row-burn',        'stat-burn',        s.burn        > 0, s.burn.toFixed(1));
-
-    // Множители
-    const setMult = (id, val) => {
-      const el = document.getElementById(id);
-      if (el) el.textContent = val > 1 ? `×${val.toFixed(2)}` : '';
-    };
-    setMult('stat-hp-mult',  s.hpMult);
-    setMult('stat-atk-mult', s.atkMult);
-    setMult('stat-def-mult', s.defMult);
-    setMult('stat-spd-mult', s.spdMult);
   }
 
   _renderUpgrades() {
@@ -150,13 +110,6 @@ export class StatsPanel {
       const btn   = document.getElementById(`upg-btn-${upg.id}`);
       if (btn) btn.disabled = this.state.gold < cost;
     }
-  }
-
-  _setStatRow(rowId, valId, visible, value) {
-    const row = document.getElementById(rowId);
-    const el  = document.getElementById(valId);
-    if (row) row.style.display = visible ? '' : 'none';
-    if (el && visible) el.textContent = value;
   }
 
   _fmt(n) {

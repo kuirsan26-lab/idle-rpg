@@ -122,19 +122,20 @@ function handleResize() {
   const app = document.getElementById('app');
   if (!app) return;
   resizeArena();
-  const dialog = document.getElementById('meta-overlay');
+  const rootStyle = document.documentElement.style;
   if (mqMobile.matches) {
     app.style.transform = 'none';
     app.style.transformOrigin = '';
-    dialog.style.removeProperty('--meta-scale');
+    rootStyle.removeProperty('--game-scale');
+    rootStyle.removeProperty('--game-left');
     return;
   }
   const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
   const x = (window.innerWidth - 1280 * scale) / 2;
   app.style.transformOrigin = 'top left';
   app.style.transform = `translate(${x}px, 0px) scale(${scale})`;
-  dialog.style.setProperty('--meta-scale', scale);
-  dialog.style.setProperty('--meta-left', `${x}px`);
+  rootStyle.setProperty('--game-scale', scale);
+  rootStyle.setProperty('--game-left', `${x}px`);
 }
 function resizeArena() {
   const width = arenaWidth();

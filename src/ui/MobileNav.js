@@ -3,7 +3,7 @@
  *
  * Виден только в @media (max-width: 820px) (CSS управляет display).
  * Кнопки дёргают существующие window.game.openX() хуки.
- * Кнопка «Статы» тогглит #stats-panel как выезжающий снизу bottom-sheet
+ * Кнопка «Прокачка» открывает выезжающую снизу панель #stats-panel
  * (через класс body.stats-sheet-open) + затемняющий backdrop.
  */
 export class MobileNav {
@@ -24,7 +24,7 @@ export class MobileNav {
     const bar = document.createElement('div');
     bar.id = 'mobile-tabbar';
     bar.innerHTML = `
-      <button class="mtab" data-action="stats"><span class="mtab-icon">📊</span>Статы</button>
+      <button class="mtab" data-action="stats"><span class="mtab-icon">⚒</span>Прокачка</button>
       <button class="mtab" data-action="classes"><span class="mtab-icon">🌿</span>Классы</button>
       <button class="mtab" data-action="inventory"><span class="mtab-icon">🛡</span>Герой</button>
       <button class="mtab" data-action="meta" aria-label="Метапрогрессия"><span class="mtab-icon">✦</span>Мета</button>

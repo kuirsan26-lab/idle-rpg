@@ -24,7 +24,7 @@
   mix-blend-mode: screen;
 }
 
-@media (max-width: 820px), (max-height: 550px) {
+@media (max-width: 1030px), (max-height: 550px) {
   .hero-portrait-view { transform: scale(1.09); transform-origin: 50% 54%; }
 }
 

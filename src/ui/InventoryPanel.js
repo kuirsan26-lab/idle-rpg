@@ -29,6 +29,9 @@ export class InventoryPanel {
       state.on('player:statsChanged', () => {
         if (this.dialog.open) this._renderHero();
       }),
+      state.on('player:ppChanged', () => {
+        if (this.dialog.open) this._renderPrestige();
+      }),
       state.on('player:prestige', () => {
         if (this.dialog.open) this._refresh();
       }),
@@ -46,6 +49,7 @@ export class InventoryPanel {
     this.filter = 'all';
     this._refresh();
     this.dialog.showModal();
+    this.dialog.querySelector('.hero-screen-body').scrollTop = 0;
   }
 
   close() {
@@ -60,6 +64,10 @@ export class InventoryPanel {
 
   _bindEvents() {
     document.getElementById('inv-close-btn').addEventListener('click', () => this.close());
+    document.getElementById('hero-stats-link').addEventListener('click', () => {
+      document.getElementById('hero-stats').scrollIntoView({ block: 'start' });
+      document.getElementById('hero-stats-title').focus({ preventScroll: true });
+    });
     this.classChoice.addEventListener('click', () => {
       this.close();
       window.game.openClassGraph({ filter: 'available' });
@@ -182,7 +190,7 @@ export class InventoryPanel {
 
   _renderHero() {
     const cls = CLASS_MAP.get(this.state.currentClass);
-    const { maxHp, atk, def } = this.state.getStats();
+    this._renderStats(this.state.getStats());
     document.getElementById('hero-class-name').textContent = cls?.name ?? 'Новичок';
     document.getElementById('hero-level').textContent = `Уровень ${number.format(this.state.level)}`;
     const nextLevel = this.state.getNextClassLevel();
@@ -190,9 +198,6 @@ export class InventoryPanel {
     this.classChoice.hidden = !Number.isFinite(nextLevel);
     this.classChoice.disabled = !ready;
     this.classChoice.textContent = ready ? 'Выбрать класс →' : `Выбор класса с ур. ${nextLevel}`;
-    document.getElementById('hero-max-hp').textContent = compact.format(maxHp);
-    document.getElementById('hero-attack').textContent = compact.format(atk);
-    document.getElementById('hero-defense').textContent = compact.format(def);
     const bonuses = formatBonuses(this.state.equipBonuses);
     const bonusLine = document.getElementById('hero-gear-bonuses');
     bonusLine.hidden = !bonuses;
@@ -219,6 +224,38 @@ export class InventoryPanel {
       frame.append(image);
       this.art.replaceChildren(frame);
     }
+  }
+
+  _renderStats(stats) {
+    const values = {
+      hp: compact.format(stats.maxHp),
+      atk: compact.format(stats.atk),
+      def: compact.format(stats.def),
+      spd: stats.spd.toFixed(2),
+      crit: stats.crit.toFixed(1),
+      critdmg: stats.critDmg.toFixed(0),
+      xpmult: stats.xpMult.toFixed(2),
+      goldmult: stats.goldMult.toFixed(2),
+    };
+    for (const [id, value] of Object.entries(values)) {
+      document.getElementById(`stat-${id}`).textContent = value;
+    }
+    for (const id of ['dodge', 'lifesteal', 'thorns', 'magicshield', 'pierce', 'deathblow', 'poison', 'burn']) {
+      const value = stats[id === 'magicshield' ? 'magicShield' : id];
+      document.getElementById(`stat-row-${id}`).hidden = value <= 0;
+      document.getElementById(`stat-${id}`).textContent = value.toFixed(1);
+    }
+    for (const id of ['hp', 'atk', 'def', 'spd']) {
+      const multiplier = stats[`${id}Mult`];
+      document.getElementById(`stat-${id}-mult`).textContent = multiplier > 1 ? `×${multiplier.toFixed(2)}` : '';
+    }
+    this._renderPrestige();
+  }
+
+  _renderPrestige() {
+    const { prestigeCount, prestigePoints } = this.state;
+    document.getElementById('stat-prestmult').textContent = prestigeCount > 0
+      ? `#${number.format(prestigeCount)} · ${number.format(prestigePoints)} ПО` : '—';
   }
 
   _renderEquipment() {

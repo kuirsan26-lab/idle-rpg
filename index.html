@@ -342,15 +342,6 @@
     .panel-section { border-bottom: 1px solid var(--border-dark); padding: 10px 14px; }
     .panel-section-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 3px; color: var(--border-red); margin-bottom: 6px; border-bottom: 1px solid var(--border-dark); padding-bottom: 4px; }
     .panel-section-title::before { content: '◆ '; }
-    .stat-row { display: flex; justify-content: space-between; align-items: center; padding: 2px 0; font-size: 11px; border-bottom: 1px solid rgba(58,26,26,0.3); }
-    .stat-row:hover { background: rgba(139,0,0,0.05); }
-    .stat-row .sname { color: #888; letter-spacing: 1px; font-size: 11px; }
-    .stat-row .sval { color: var(--text-parchment); font-weight: 600; }
-    .stat-row .sval.s-atk { color: var(--color-atk); }
-    .stat-row .sval.s-def { color: var(--color-def); }
-    .stat-row .sval.s-spd { color: var(--color-speed); }
-    .stat-row .sval.s-crit { color: var(--color-crit); }
-    .stat-row .smult { font-size: 9px; color: #6c6; margin-left: 3px; }
     #upgrades-scroll { flex: 1; overflow-y: auto; padding: 6px 10px; }
     #upgrades-scroll::-webkit-scrollbar { width: 3px; }
     #upgrades-scroll::-webkit-scrollbar-thumb { background: var(--border-dark); border-radius: 2px; }
@@ -1184,26 +1175,6 @@
           </div>
         </div>
         <div id="upgrades-scroll"></div>
-        <div class="panel-section">
-          <div class="panel-section-title">⚡ Характеристики</div>
-          <div class="stat-row"><span class="sname">❤️ Здоровье</span><span><span class="sval" id="stat-hp">100</span><span class="smult" id="stat-hp-mult"></span></span></div>
-          <div class="stat-row"><span class="sname">⚔️ Урон</span><span><span class="sval s-atk" id="stat-atk">10</span><span class="smult" id="stat-atk-mult"></span></span></div>
-          <div class="stat-row"><span class="sname">🛡️ Защита</span><span><span class="sval s-def" id="stat-def">5</span><span class="smult" id="stat-def-mult"></span></span></div>
-          <div class="stat-row"><span class="sname">⚡ Скорость</span><span><span class="sval s-spd" id="stat-spd">1.0</span><span class="smult" id="stat-spd-mult">/с</span></span></div>
-          <div class="stat-row"><span class="sname">🎯 Крит шанс</span><span><span class="sval s-crit" id="stat-crit">5</span><span class="smult">%</span></span></div>
-          <div class="stat-row"><span class="sname">💥 Крит урон</span><span><span class="sval s-crit" id="stat-critdmg">150</span><span class="smult">%</span></span></div>
-          <div class="stat-row"><span class="sname">📚 Опыт ×</span><span><span class="sval" id="stat-xpmult">1.00</span></span></div>
-          <div class="stat-row"><span class="sname">💰 Золото ×</span><span><span class="sval" id="stat-goldmult">1.00</span></span></div>
-          <div class="stat-row"><span class="sname">🏆 Престиж ×</span><span><span class="sval" id="stat-prestmult">1.00</span></span></div>
-          <div class="stat-row" id="stat-row-dodge" style="display:none"><span class="sname">🌀 Уворот</span><span><span class="sval" id="stat-dodge">0</span><span class="smult">%</span></span></div>
-          <div class="stat-row" id="stat-row-lifesteal" style="display:none"><span class="sname">🩸 Вампиризм</span><span><span class="sval" id="stat-lifesteal">0</span><span class="smult">%</span></span></div>
-          <div class="stat-row" id="stat-row-thorns" style="display:none"><span class="sname">🌵 Шипы</span><span><span class="sval" id="stat-thorns">0</span><span class="smult">%</span></span></div>
-          <div class="stat-row" id="stat-row-magicshield" style="display:none"><span class="sname">🔮 Маг. щит</span><span><span class="sval" id="stat-magicshield">0</span><span class="smult">%</span></span></div>
-          <div class="stat-row" id="stat-row-pierce"      style="display:none"><span class="sname">🏹 Пробитие</span><span><span class="sval" id="stat-pierce">0</span><span class="smult">%</span></span></div>
-          <div class="stat-row" id="stat-row-deathblow"   style="display:none"><span class="sname">💀 Смерт. удар</span><span><span class="sval" id="stat-deathblow">0</span><span class="smult">%</span></span></div>
-          <div class="stat-row" id="stat-row-poison"      style="display:none"><span class="sname">☠️ Яд</span><span><span class="sval" id="stat-poison">0</span><span class="smult">%</span></span></div>
-          <div class="stat-row" id="stat-row-burn"        style="display:none"><span class="sname">🔥 Горение</span><span><span class="sval" id="stat-burn">0</span><span class="smult">%</span></span></div>
-        </div>
       </div>
 
       <section id="arena" aria-label="Боевая арена">
@@ -1448,6 +1419,7 @@
   <dialog id="inventory-overlay" aria-labelledby="hero-screen-title">
     <header class="hero-screen-header">
       <h2 id="hero-screen-title"><span aria-hidden="true">⚜</span> Герой</h2>
+      <button id="hero-stats-link" type="button" aria-controls="hero-stats">Характеристики</button>
       <button id="inv-close-btn" type="button" aria-label="Закрыть экран героя" autofocus>✕</button>
     </header>
     <div class="hero-screen-body">
@@ -1461,11 +1433,6 @@
           </div>
         </div>
         <div id="hero-equipment" class="hero-equipment" aria-label="Слоты снаряжения"></div>
-        <dl class="hero-attributes" aria-label="Характеристики героя">
-          <div><dt>Здоровье</dt><dd id="hero-max-hp"></dd></div>
-          <div><dt>Урон</dt><dd id="hero-attack"></dd></div>
-          <div><dt>Защита</dt><dd id="hero-defense"></dd></div>
-        </dl>
         <p id="hero-gear-bonuses" class="hero-gear-bonuses" hidden></p>
       </section>
       <section class="hero-inventory" aria-labelledby="hero-inventory-title">
@@ -1486,6 +1453,28 @@
           <button type="button" data-as="off" aria-pressed="true">Выкл.</button>
           <button type="button" data-as="common" aria-pressed="false">Обычные</button>
           <button type="button" data-as="rare" aria-pressed="false">До редких</button>
+        </div>
+      </section>
+      <section id="hero-stats" aria-labelledby="hero-stats-title">
+        <h3 id="hero-stats-title" tabindex="-1">Характеристики</h3>
+        <div class="hero-stats-list">
+          <div class="stat-row"><span class="sname">❤️ Здоровье</span><span><span class="sval" id="stat-hp">100</span><span class="smult" id="stat-hp-mult"></span></span></div>
+          <div class="stat-row"><span class="sname">⚔️ Урон</span><span><span class="sval s-atk" id="stat-atk">10</span><span class="smult" id="stat-atk-mult"></span></span></div>
+          <div class="stat-row"><span class="sname">🛡️ Защита</span><span><span class="sval s-def" id="stat-def">5</span><span class="smult" id="stat-def-mult"></span></span></div>
+          <div class="stat-row"><span class="sname">⚡ Скорость</span><span><span class="sval s-spd" id="stat-spd">1.0</span><span class="smult">/с</span><span class="smult" id="stat-spd-mult"></span></span></div>
+          <div class="stat-row"><span class="sname">🎯 Крит шанс</span><span><span class="sval s-crit" id="stat-crit">5</span><span class="smult">%</span></span></div>
+          <div class="stat-row"><span class="sname">💥 Крит урон</span><span><span class="sval s-crit" id="stat-critdmg">150</span><span class="smult">%</span></span></div>
+          <div class="stat-row"><span class="sname">📚 Опыт ×</span><span><span class="sval" id="stat-xpmult">1.00</span></span></div>
+          <div class="stat-row"><span class="sname">💰 Золото ×</span><span><span class="sval" id="stat-goldmult">1.00</span></span></div>
+          <div class="stat-row"><span class="sname">🏆 Престиж</span><span><span class="sval" id="stat-prestmult">1.00</span></span></div>
+          <div class="stat-row" id="stat-row-dodge" hidden><span class="sname">🌀 Уворот</span><span><span class="sval" id="stat-dodge">0</span><span class="smult">%</span></span></div>
+          <div class="stat-row" id="stat-row-lifesteal" hidden><span class="sname">🩸 Вампиризм</span><span><span class="sval" id="stat-lifesteal">0</span><span class="smult">%</span></span></div>
+          <div class="stat-row" id="stat-row-thorns" hidden><span class="sname">🌵 Шипы</span><span><span class="sval" id="stat-thorns">0</span><span class="smult">%</span></span></div>
+          <div class="stat-row" id="stat-row-magicshield" hidden><span class="sname">🔮 Маг. щит</span><span><span class="sval" id="stat-magicshield">0</span><span class="smult">%</span></span></div>
+          <div class="stat-row" id="stat-row-pierce"      hidden><span class="sname">🏹 Пробитие</span><span><span class="sval" id="stat-pierce">0</span><span class="smult">%</span></span></div>
+          <div class="stat-row" id="stat-row-deathblow"   hidden><span class="sname">💀 Смерт. удар</span><span><span class="sval" id="stat-deathblow">0</span><span class="smult">%</span></span></div>
+          <div class="stat-row" id="stat-row-poison"      hidden><span class="sname">☠️ Яд</span><span><span class="sval" id="stat-poison">0</span><span class="smult">%</span></span></div>
+          <div class="stat-row" id="stat-row-burn"        hidden><span class="sname">🔥 Горение</span><span><span class="sval" id="stat-burn">0</span><span class="smult">%</span></span></div>
         </div>
       </section>
     </div>
