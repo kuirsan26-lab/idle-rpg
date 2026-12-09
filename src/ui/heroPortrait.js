@@ -2,6 +2,14 @@ import { attachWarriorPortraitShader } from './warriorPortraitShader.js';
 
 // Координаты и размеры заданы в процентах исходной иллюстрации.
 const PORTRAIT_SCENES = {
+  archer_class: {
+    ratio: 1122 / 1402,
+    layers: [
+      ['mist', 64, 67, 38, 19],
+      ['mist', 19, 79, 43, 13],
+      ['lantern', 82.7, 55.8, 24, 21],
+    ],
+  },
   mage_class: {
     ratio: 1122 / 1402,
     layers: [
