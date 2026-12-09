@@ -111,25 +111,12 @@
   100% { opacity: 0; transform: translate(20px, -54px) scale(.45); }
 }
 
-.hero-portrait-mist, .hero-portrait-wind, .hero-portrait-smoke {
+.hero-portrait-mist {
   mix-blend-mode: screen;
   animation: hero-portrait-drift 12s ease-in-out infinite alternate;
   --hero-drift-x: 19%;
   --hero-drift-y: -9%;
-}
-.hero-portrait-mist {
   background: radial-gradient(ellipse, #93abc329, #8b9eb013 33%, transparent 65%);
-}
-.hero-portrait-wind {
-  background: radial-gradient(ellipse at 32% 53%, #ebc49127, transparent 53%),
-    radial-gradient(ellipse at 68% 47%, #ebbb8620, transparent 49%);
-  --hero-drift-x: 27%;
-}
-.hero-portrait-smoke {
-  background: radial-gradient(ellipse, #bd9f8c3d, #a98e8430 25%, transparent 66%);
-  animation-duration: 4.4s;
-  --hero-drift-x: -36%;
-  --hero-drift-y: -34%;
 }
 @keyframes hero-portrait-drift {
   from { transform: translate(-12%, 8%) scale(.8); opacity: .15; }

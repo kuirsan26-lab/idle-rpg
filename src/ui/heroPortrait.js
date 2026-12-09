@@ -15,13 +15,7 @@ const PORTRAIT_SCENES = {
   warrior_class: {
     ratio: 900 / 1125,
     motion: attachWarriorPortraitMotion,
-    layers: [
-      ['wind', 35, 29, 68, 23],
-      ['smoke', 90.5, 40, 13, 17],
-      ['glow', 91, 48, 30, 26],
-      ['reflection', 85, 86.7, 42, 8],
-      ['embers', 91.4, 45.4],
-    ],
+    layers: [],
   },
   rogue_class: {
     ratio: 1122 / 1402,
