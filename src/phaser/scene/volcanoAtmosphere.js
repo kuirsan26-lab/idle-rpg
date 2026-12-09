@@ -1,5 +1,7 @@
 // Координаты относятся к исходному фону, включая наклон лавовых каскадов.
 export const VOLCANO_ATMOSPHERE = `
+const float EMBER_SCALE = 0.67;
+
 float lavaFlow(vec2 uv, vec2 start, vec2 end, float halfWidth, float phase) {
   vec2 path = end - start;
   vec2 relative = uv - start;
@@ -21,7 +23,7 @@ float risingEmbers(vec2 uv, vec2 source, float spread, float height, float phase
     float side = sin(index * 28.7 + phase * 14.0) * spread;
     float drift = life * 0.105 + sin(life * 6.0 + index * 2.2) * 0.015;
     vec2 position = source + vec2(side + drift, -life * height);
-    vec2 delta = uv - position;
+    vec2 delta = (uv - position) / EMBER_SCALE;
     float size = 0.85 + 0.27 * sin(index * 13.4 + phase);
     vec2 core = delta / (size * vec2(0.0065, 0.009));
     vec2 halo = delta / (size * vec2(0.021, 0.026));
