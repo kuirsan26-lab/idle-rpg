@@ -58,7 +58,7 @@ void main() {
   float bladeLight = 807.0 + 33.0 * sin(uTime * 3.1 + 0.6);
   float sword = ellipse(vec2(p.x - bladeEdge, p.y), vec2(0.0, bladeLight), vec2(6.5, 108.0)) * 0.36
               + ellipse(p, vec2(402.0, 686.0), vec2(35.0, 5.5)) * 0.26;
-  float warm = (brazier + (armor + sword) * smoothstep(0.14, 0.61, luma)) * firelight;
+  float warm = (brazier + (armor + sword) * smoothstep(0.14, 0.61, luma)) * firelight * 1.15;
 
   float space = 1.0 - 0.74 * ellipse(p, vec2(452.0, 538.0), vec2(217.0, 256.0));
   float wind = (0.27 * windLayer(p, 54.0, 0.0)
