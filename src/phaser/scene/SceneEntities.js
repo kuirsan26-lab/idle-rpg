@@ -114,26 +114,25 @@ export function installEntities(proto) {
     const light  = this._lighten(color, 70);
     const dark   = this._darken(color, 60);
 
-    this.playerBody.fillStyle(color, 1);
-    this.playerBody.fillRect(-13, -26, 26, 28);
-    this.playerBody.fillStyle(light, 0.4);
-    this.playerBody.fillRect(-13, -26, 13, 12);
-    this.playerBody.fillStyle(this._lighten(color, 50), 1);
-    this.playerBody.fillCircle(0, -35, 13);
-    this.playerBody.fillStyle(0x000000, 0.85);
-    this.playerBody.fillCircle(-5, -36, 3);
-    this.playerBody.fillCircle(5, -36, 3);
-    this.playerBody.fillStyle(0xffffff, 0.7);
-    this.playerBody.fillCircle(-4, -37, 1.2);
-    this.playerBody.fillCircle(6, -37, 1.2);
-    this.playerBody.fillStyle(dark, 1);
-    this.playerBody.fillRect(-12, 2, 11, 16);
-    this.playerBody.fillRect(1, 2, 11, 16);
-    this._drawWeapon(branch, color);
+    gfx.fillStyle(color, 1);
+    gfx.fillRect(-13, -26, 26, 28);
+    gfx.fillStyle(light, 0.4);
+    gfx.fillRect(-13, -26, 13, 12);
+    gfx.fillStyle(this._lighten(color, 50), 1);
+    gfx.fillCircle(0, -35, 13);
+    gfx.fillStyle(0x000000, 0.85);
+    gfx.fillCircle(-5, -36, 3);
+    gfx.fillCircle(5, -36, 3);
+    gfx.fillStyle(0xffffff, 0.7);
+    gfx.fillCircle(-4, -37, 1.2);
+    gfx.fillCircle(6, -37, 1.2);
+    gfx.fillStyle(dark, 1);
+    gfx.fillRect(-12, 2, 11, 16);
+    gfx.fillRect(1, 2, 11, 16);
+    this._drawWeapon(gfx, branch, color);
   };
 
-  proto._drawWeapon = function(branch, color) {
-    const g = this.playerBody;
+  proto._drawWeapon = function(g, branch, color) {
     if (branch === 'warrior') {
       g.fillStyle(0xcccccc, 1); g.fillRect(15, -32, 5, 34); g.fillRect(12, -16, 11, 4);
       g.fillStyle(0x8866aa, 0.8); g.fillRect(-22, -28, 8, 22);

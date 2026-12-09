@@ -162,6 +162,9 @@
   background: #1b1019;
 }
 .meta-footer span { padding: 4px 8px; }
+.meta-lifetime-gold { padding: 4px 8px; font-variant-numeric: tabular-nums; }
+.meta-lifetime-gold strong { color: #ffd284; }
+.meta-currency-icon { width: 18px; height: 18px; vertical-align: text-bottom; image-rendering: pixelated; }
 #meta-overlay .meta-footer button { padding: 4px 9px; }
 .meta-toast {
   position: absolute;

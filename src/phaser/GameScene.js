@@ -83,9 +83,11 @@ export class GameScene extends Phaser.Scene {
       this._updateBackground();
     });
     this.gameState.on('player:levelUp',      () => this._showLevelUpFX());
+    this.game.events.emit('arena:ready');
   }
 
   update() {
+    this._activateArenaGlow();
     for (const [, v] of this.mobVisuals) {
       const spd = v.mob.data.speed;
       if (v.container.x > v.targetX + 1) {

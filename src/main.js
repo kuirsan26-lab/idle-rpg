@@ -64,6 +64,8 @@ phaserGame.events.once('ready', () => {
   // add(key, sceneClass, autoStart, initData)
   phaserGame.scene.add('GameScene', GameScene, true, { state, combat });
 });
+const arenaReady = new Promise(resolve => phaserGame.events.once('arena:ready', resolve));
+arenaReady.then(() => { arenaHost.querySelector('.arena-loading').hidden = true; });
 
 // ── 4. HTML UI ────────────────────────────────────────────────────────────────
 new HUD(state);
@@ -93,9 +95,13 @@ combat.register({
 // ── 5. Главное меню → старт боя ───────────────────────────────────────────────
 const tutorial = new Tutorial(state);
 
+let startRequested = false;
 const menu = new MainMenu({
-  onStart:   () => {
-    setTimeout(() => combat.start(), 200);
+  onStart: async () => {
+    if (startRequested) return;
+    startRequested = true;
+    await arenaReady;
+    combat.start();
     // Экран «С возвращением» — после старта боя, если был офлайн-прогресс
     if (state.offlineSummary) {
       const summary = state.offlineSummary;

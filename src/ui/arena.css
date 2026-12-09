@@ -50,6 +50,7 @@
 #hud .hud-gold .val { color: #ffd87c; font-size: 22px; }
 .hud-currencies { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 #hud .hud-currencies .souls { color: #e4a0f4; }
+.hud-currencies img { height: 24px; width: 24px; object-fit: contain; image-rendering: pixelated; }
 .hero-xp-line .hud-stat { border-left: 0; padding: 0; }
 #xp-bar-wrap { position: relative; max-width: 215px; }
 #xp-bar-bg { height: 13px; border-color: #694957; background: #190d17; border-radius: 3px; }
@@ -106,6 +107,19 @@
 #arena { grid-area: 1 / 2 / span 2; min-width: 0; min-height: 0; overflow: hidden; isolation: isolate; display: flex; flex-direction: column; }
 #game-container { position: absolute; inset: 0; }
 #game-container canvas { width: 100% !important; height: 100% !important; object-fit: cover; object-position: center; }
+.arena-loading {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  color: #ffdfb4;
+  background: #1b1018;
+  border: 1px solid #9a684b;
+  border-radius: 6px;
+  padding: 7px 12px;
+  white-space: nowrap;
+}
 #arena::after {
   content: ''; pointer-events: none; position: absolute; inset: 0; z-index: 1;
   box-shadow: inset 0 0 46px 8px #0e090de0, inset 0 -36px 36px #0e090d9c;
@@ -144,10 +158,24 @@
 
 #loot-panel { grid-area: 2 / 1; }
 #loot-heading { padding: 9px 12px; background: linear-gradient(180deg, #3d2024, #261218); border-bottom: 1px solid #8a5439; border-radius: 9px 9px 0 0; box-shadow: inset 0 -2px 6px #d9733130; }
-#loot-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 7px 9px 0; }
-#loot-stats > div { background: #1b1015; border: 1px solid #593c37; border-radius: 4px; text-align: center; padding: 6px 3px; }
-#loot-stats strong { margin-left: 5px; color: #ffd284; }
-#loot-stats small { display: block; margin-top: 2px; font-size: 10px; color: #c4a99e; }
+.loot-capacity { padding: 8px 10px 0; }
+.loot-capacity label { display: flex; justify-content: space-between; gap: 5px; color: #e4c4a3; font: 12px Georgia, serif; }
+.loot-capacity strong { color: #ffd284; font-variant-numeric: tabular-nums; }
+.loot-capacity progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 10px;
+  margin-top: 5px;
+  overflow: hidden;
+  border: 1px solid #805338;
+  border-radius: 4px;
+  background: #24121b;
+  color: #d99751;
+}
+.loot-capacity progress::-webkit-progress-bar { background: #24121b; }
+.loot-capacity progress::-webkit-progress-value { background: linear-gradient(90deg, #96523e, #f8c46b); }
+.loot-capacity progress::-moz-progress-bar { background: linear-gradient(90deg, #96523e, #f8c46b); }
 #loot-items { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; padding: 7px 9px 10px; }
 .loot-empty { font-size: 11px; color: #b79f9d; grid-column: 1 / -1; margin: 5px 0 1px; }
 .loot-item { height: 38px; border: 1px solid var(--rarity-color); border-radius: 5px; background: radial-gradient(ellipse at 50% 82%, #4b2840, #1b1118 75%); color: var(--paper); font-size: 21px; cursor: pointer; }
@@ -175,6 +203,7 @@
   #hud .hud-gold { padding-left: 4px; font-size: 13px; gap: 3px; }
   #hud .hud-gold .val { font-size: 15px; }
   .hud-currencies { gap: 4px; margin-left: 0; }
+  .hud-currencies img { width: 19px; height: 19px; }
   #hud .hud-stat .lbl { font-size: 9px; }
   #hud .hud-stat .val { font-size: 13px; }
   #main-area { display: flex; flex-direction: column; padding: 4px; gap: 5px; }
@@ -191,8 +220,7 @@
   .arena-mode { order: 4; margin: 0 auto 6px; font-size: 11px; padding: 3px 9px; }
   #loot-heading { padding: 6px 7px; font-size: 13px; }
   #loot-panel { flex: 0 0 auto; max-height: 128px; overflow: auto; }
-  #loot-items, #loot-stats { padding-inline: 5px; }
-  #loot-stats small { font-size: 9px; }
+  #loot-items, .loot-capacity { padding-inline: 7px; }
   .loot-item { height: 30px; font-size: 16px; }
   #stats-panel { position: fixed; border-radius: 10px 10px 0 0; }
   #upgrades-scroll { grid-template-columns: repeat(3, minmax(0, 1fr)); }

@@ -1160,8 +1160,8 @@
       <div class="hud-stat" style="flex-shrink:0"><span class="lbl">Волна</span><span class="val" id="hud-wave">1</span></div>
       <div class="hud-stat" style="flex-shrink:0"><span class="lbl">Убито</span><span class="val" id="hud-kills">0</span></div>
       <div class="hud-currencies">
-        <div class="hud-stat" title="Души"><span class="lbl">Души</span><strong class="val souls" id="hud-souls-count">0</strong></div>
-        <div class="hud-stat" title="Очки престижа"><span class="lbl">ПО</span><strong class="val gold" id="hud-pp">0</strong></div>
+        <div class="hud-stat" title="Души"><img src="/icons/currency-souls.png" alt="" width="24" height="24"><span class="lbl">Души</span><strong class="val souls" id="hud-souls-count">0</strong></div>
+        <div class="hud-stat" title="Очки престижа"><img src="/icons/currency-prestige.png" alt="" width="24" height="24"><span class="lbl">ПО</span><strong class="val gold" id="hud-pp">0</strong></div>
       </div>
       <button id="meta-progression-btn" onclick="window.game?.openMetaProgression()">✦ Метапрогрессия</button>
       <button id="settings-btn" onclick="window.game && window.game.openSettings()" title="Настройки">⚙️</button>
@@ -1207,7 +1207,7 @@
       </div>
 
       <section id="arena" aria-label="Боевая арена">
-        <div id="game-container"></div>
+        <div id="game-container"><p class="arena-loading" role="status">Загружается арена…</p></div>
         <header id="arena-heading">
           <div id="arena-zone">
             <span aria-hidden="true">☠</span> <span id="arena-zone-name"></span>
@@ -1223,9 +1223,9 @@
 
       <aside id="loot-panel" aria-labelledby="loot-heading">
         <h2 id="loot-heading">Добыча</h2>
-        <div id="loot-stats">
-          <div><span aria-hidden="true">🪙</span><strong id="loot-gold">0</strong><small>Всего добыто</small></div>
-          <div><span aria-hidden="true">☠</span><strong id="loot-kills">0</strong><small>Убийства за ран</small></div>
+        <div class="loot-capacity">
+          <label for="loot-capacity-bar">Инвентарь <strong id="loot-capacity-text">0 / 20</strong></label>
+          <progress id="loot-capacity-bar" value="0" max="20"></progress>
         </div>
         <div id="loot-items" aria-label="Недавние предметы в инвентаре"></div>
       </aside>

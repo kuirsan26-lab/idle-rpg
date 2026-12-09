@@ -25,8 +25,9 @@ export function installBackground(proto) {
       const factor = Math.max(width / background.width, height / background.height);
       background.setScale(factor);
     }
-    if (this._arenaGlow && this._bgImage) {
-      this._arenaGlow.setSize(this._bgImage.displayWidth, this._bgImage.displayHeight);
+    const glow = this._arenaGlow ?? this._pendingArenaGlow;
+    if (glow && this._bgImage) {
+      glow.setSize(this._bgImage.displayWidth, this._bgImage.displayHeight);
     }
     this.deathOverlay?.setSize(width, height);
   };
@@ -34,18 +35,43 @@ export function installBackground(proto) {
   proto._setArenaGlow = function() {
     this._arenaGlow?.destroy();
     this._arenaGlow = null;
+    this._pendingArenaGlow?.destroy();
+    this._pendingArenaGlow = null;
     const key = this._bgImage?.texture.key;
     const lights = ARENA_LIGHTS[key];
     if (!lights || this.renderer.type !== Phaser.WEBGL || this._arenaMotion.matches) return;
-    this._arenaGlow = this.add.shader({
-      name: `ambient-${key}`,
-      fragmentSource: glowFragment(lights, 'outTexCoord', 'vec2(outTexCoord.x, 1.0 - outTexCoord.y)'),
-      setupUniforms: setUniform => {
-        setUniform('uTime', this.time.now / 1000);
-        setUniform('uOpacity', this._bgImage.alpha);
-      },
-    }, SCENE_W / 2, SCENE_H / 2, this._bgImage.displayWidth, this._bgImage.displayHeight);
-    this._arenaGlow.setDepth(2).setBlendMode(Phaser.BlendModes.SCREEN);
+    try {
+      this._pendingArenaGlow = this.add.shader({
+        name: `ambient-${key}`,
+        fragmentSource: glowFragment(lights, 'outTexCoord', 'vec2(outTexCoord.x, 1.0 - outTexCoord.y)'),
+        setupUniforms: setUniform => {
+          setUniform('uTime', this.time.now / 1000);
+          setUniform('uOpacity', this._bgImage.alpha);
+        },
+      }, SCENE_W / 2, SCENE_H / 2, this._bgImage.displayWidth, this._bgImage.displayHeight);
+      this._pendingArenaGlow.setVisible(false).setDepth(2).setBlendMode(Phaser.BlendModes.SCREEN);
+    } catch (error) {
+      this._discardArenaGlow(error);
+    }
+  };
+
+  proto._activateArenaGlow = function() {
+    const glow = this._pendingArenaGlow;
+    if (!glow) return;
+    // Phaser может компилировать программу асинхронно. Держим её вне прохода отрисовки до готовности.
+    try {
+      if (!glow.renderNode.programManager.getCurrentProgramSuite()) return;
+      this._arenaGlow = glow.setVisible(true);
+      this._pendingArenaGlow = null;
+    } catch (error) {
+      this._discardArenaGlow(error);
+    }
+  };
+
+  proto._discardArenaGlow = function(error) {
+    this._pendingArenaGlow?.destroy();
+    this._pendingArenaGlow = null;
+    console.warn('Arena lighting unavailable', error);
   };
 
   proto._updateBackground = function() {

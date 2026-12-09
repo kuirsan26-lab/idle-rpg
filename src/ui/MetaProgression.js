@@ -19,6 +19,7 @@ export class MetaProgression {
     this.dialog.addEventListener('click', event => this._handleClick(event));
     this.dialog.addEventListener('close', () => this._resumeAfterSummary());
     state.on('player:achievementUnlocked', ({ ach }) => this._toast(ach));
+    state.on('player:goldChanged', () => { if (this.dialog.open) this._renderLifetimeGold(); });
     for (const event of ['player:ppChanged', 'combat:killCountChanged', 'player:classChanged']) {
       state.on(event, () => { if (this.dialog.open) this._renderAchievements(); });
     }
@@ -58,7 +59,7 @@ export class MetaProgression {
           <div class="meta-achievements meta-scroll"></div>
           <footer class="meta-ach-footer">
             <p>Убийства сбрасываются между забегами. Цели на обычные убийства нужно выполнять за один забег.</p>
-            <p><strong data-points></strong> · ПО тратятся на IV–V уровни навыков.</p>
+            <p><img class="meta-currency-icon" src="/icons/currency-prestige.png" alt=""> <strong data-points></strong> · ПО тратятся на IV–V уровни навыков.</p>
           </footer>
         </section>
         <section id="meta-run" class="meta-panel" aria-labelledby="meta-run-title">
@@ -113,7 +114,7 @@ export class MetaProgression {
         </section>
         <section id="meta-mirror" class="meta-panel" aria-labelledby="meta-mirror-title">
           <header class="meta-panel-heading">
-            <div class="meta-heading-row"><h2 id="meta-mirror-title" tabindex="-1">💜 Зеркало Теней</h2><span data-souls></span></div>
+            <div class="meta-heading-row"><h2 id="meta-mirror-title" tabindex="-1">💜 Зеркало Теней</h2><span><img class="meta-currency-icon" src="/icons/currency-souls.png" alt=""> <span data-souls></span></span></div>
             <p>Постоянные перки для следующих забегов</p>
           </header>
           <div class="meta-perks meta-scroll">
@@ -133,6 +134,7 @@ export class MetaProgression {
         <span>🏆 ${ACHIEVEMENTS.length} достижений</span>
         <span>✦ ${totalPoints} ПО за все достижения</span>
         <span>💜 Души за завершение забега</span>
+        <div class="meta-lifetime-gold">🪙 Всего добыто <strong data-lifetime-gold></strong></div>
         <button type="button" data-archive>📖 Архив классов <strong data-archive-count></strong></button>
       </footer>
       <div class="meta-toast" role="status" hidden></div>`;
@@ -146,6 +148,7 @@ export class MetaProgression {
     this._setTab(section);
     this._cancelConfirm();
     this._renderAchievements();
+    this._renderLifetimeGold();
     this._renderRun();
     this._renderMirror();
     this.dialog.querySelector('.meta-purchase-status').textContent = '';
@@ -157,6 +160,10 @@ export class MetaProgression {
     this.dialog.querySelectorAll('[data-tab]').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.tab === section));
     });
+  }
+
+  _renderLifetimeGold() {
+    this.dialog.querySelector('[data-lifetime-gold]').textContent = number.format(this.state.totalGold);
   }
 
   _handleClick(event) {

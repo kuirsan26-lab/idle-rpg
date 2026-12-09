@@ -1,28 +1,21 @@
 import { ITEM_TYPE_ICON, RARITY_COLOR, RARITY_LABEL } from '../data/items.js';
 
-const compact = new Intl.NumberFormat('ru', { notation: 'compact', maximumFractionDigits: 1 });
-
 export class BattleInfoPanel {
   constructor(state) {
     this.state = state;
     this.zone = document.getElementById('arena-zone-name');
     this.timer = document.querySelector('#arena-timer > span');
-    this.gold = document.getElementById('loot-gold');
-    this.kills = document.getElementById('loot-kills');
+    this.capacityBar = document.getElementById('loot-capacity-bar');
+    this.capacityText = document.getElementById('loot-capacity-text');
     this.items = document.getElementById('loot-items');
 
     state.on('combat:waveStarted', () => this.updateZone());
     state.on('zone:entered', () => this.updateZone());
-    state.on('player:goldChanged', () => this.updateCounters());
-    state.on('combat:killCountChanged', () => this.updateCounters());
     state.on('player:inventoryChanged', () => this.updateLoot());
-    state.on('player:prestige', () => {
-      this.updateCounters();
-      this.updateLoot();
-    });
+    state.on('player:prestige', () => this.updateLoot());
+    state.on('shadow:perkBought', () => this.updateCapacity());
 
     this.updateZone();
-    this.updateCounters();
     this.updateLoot();
     this.updateTime();
     setInterval(() => this.updateTime(), 1000);
@@ -38,12 +31,16 @@ export class BattleInfoPanel {
       .map(value => String(value).padStart(2, '0')).join(':');
   }
 
-  updateCounters() {
-    this.gold.textContent = compact.format(this.state.totalGold);
-    this.kills.textContent = compact.format(this.state.totalKills);
+  updateCapacity() {
+    const capacity = this.state.getInventoryCapacity();
+    const used = this.state.inventory.length;
+    this.capacityBar.max = capacity;
+    this.capacityBar.value = used;
+    this.capacityText.textContent = `${used} / ${capacity}`;
   }
 
   updateLoot() {
+    this.updateCapacity();
     const recent = this.state.inventory.slice(-8).reverse();
     if (!recent.length) {
       const empty = document.createElement('p');
