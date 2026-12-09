@@ -15,8 +15,14 @@
 
 .hero-art[data-layout="portrait"] .hero-portrait-scene img { object-fit: fill; }
 
-.hero-portrait-motion { display: none; position: absolute; inset: 0; width: 100%; height: 100%; }
-.hero-portrait-motion:not([data-ready]) { visibility: hidden; }
+.hero-portrait-shader {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: screen;
+}
 
 @media (max-width: 820px), (max-height: 550px) {
   .hero-portrait-view { transform: scale(1.09); transform-origin: 50% 54%; }
@@ -26,7 +32,7 @@
 .hero-weather { overflow: hidden; }
 
 @media (prefers-reduced-motion: no-preference) {
-  #inventory-overlay[open] :is(.hero-portrait-fx, .hero-weather, .hero-portrait-motion) { display: block; }
+  #inventory-overlay[open] :is(.hero-portrait-fx, .hero-weather, .hero-portrait-shader) { display: block; }
 }
 
 .hero-portrait-effect {

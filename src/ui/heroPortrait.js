@@ -1,4 +1,4 @@
-import { attachWarriorPortraitMotion } from './warriorPortraitMotion.js';
+import { attachWarriorPortraitShader } from './warriorPortraitShader.js';
 
 // Координаты и размеры заданы в процентах исходной иллюстрации.
 const PORTRAIT_SCENES = {
@@ -14,7 +14,7 @@ const PORTRAIT_SCENES = {
   },
   warrior_class: {
     ratio: 900 / 1125,
-    motion: attachWarriorPortraitMotion,
+    motion: attachWarriorPortraitShader,
     layers: [],
   },
   rogue_class: {
