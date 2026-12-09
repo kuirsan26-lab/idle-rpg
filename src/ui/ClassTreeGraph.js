@@ -392,7 +392,7 @@ export class ClassTreeGraph {
       ${this.requirementOrigin ? `<button type="button" class="ca-return-class" data-return-class
         data-class-id="${this.requirementOrigin}"><span aria-hidden="true">‹</span> ${CLASS_MAP.get(this.requirementOrigin).name}</button>` : ''}
       <div class="ca-class-head" style="--ca-branch:${color}">
-        <div class="ca-portrait" data-art="${art.id}">
+        <div class="ca-portrait">
           ${art.hudPortrait ? `<img src="./sprites/heroes/${art.hudPortrait}" alt="">` : BRANCH_ICONS[cls.branch]}
         </div>
         <div><h2 tabindex="-1">${cls.name}</h2><p>Тир ${TIERS[cls.depth]} · ${this._statusLabel(cls.id)}</p>

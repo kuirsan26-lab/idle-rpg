@@ -9,7 +9,7 @@
 | [hero_rogue_arena.png](../public/sprites/heroes/hero_rogue_arena.png) | Прозрачный PNG 512×512, сетка 4×4, кадры 128×128 | Арена |
 | [hero_rogue_arena.json](../public/sprites/heroes/hero_rogue_arena.json) | Ряды по порядку `idle`, `attack`, `hit` и `death`, по четыре кадра в каждом | Регистрация анимаций Phaser |
 | [hero_rogue_passage.jpg](../public/sprites/heroes/hero_rogue_passage.jpg) | JPEG 1122×1402, качество экспорта 92 | Экран «Герой» |
-| [hero_rogue_portrait.jpg](../public/sprites/heroes/hero_rogue_portrait.jpg) | Отдельный квадратный портрет, JPEG 384×384, качество экспорта 94 | Верхняя панель |
+| [hero_rogue_portrait.png](../public/sprites/heroes/hero_rogue_portrait.png) | Квадратный PNG 256×256, подготовлен из [исходного JPEG](../public/sprites/heroes/hero_rogue_portrait.jpg) | Верхняя панель и Атлас |
 
 В [heroArt.js](../src/data/heroArt.js) запись `rogue` привязана к базовому классу. Специализации без собственного арта, например Убийца, наследуют этот образ при переходе из Плута. Прежний [лист ветки](../public/sprites/heroes/hero_rogue.png) хранится как исходный референс.
 

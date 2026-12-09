@@ -174,8 +174,7 @@ export class HUD {
     document.getElementById('hud-class-name').textContent = name;
     const icon = document.getElementById('hud-class-icon');
     if (icon) {
-      const { id, hudPortrait } = this.state.getHeroArt();
-      icon.dataset.heroArt = id;
+      const { hudPortrait } = this.state.getHeroArt();
       icon.style.setProperty('--hud-portrait', hudPortrait ? `url("/sprites/heroes/${hudPortrait}")` : '');
       icon.style.background = `radial-gradient(circle, ${color}55, #0d0510)`;
       icon.style.borderColor = color;
