@@ -5,17 +5,23 @@ const ARMOR = { x: 297, y: 400, width: 308, height: 226 };
 const SWORD = { x: 357, y: 671, width: 85, height: 306 };
 const FRAME_INTERVAL = 1000 / 16;
 const LOOP_FRAMES = 120;
+const POSE_COUNT = 8;
 
 // Время в секундах и номер кадра. Два порыва используют один лист.
-const CAPE_CUES = [[0, 0], [1.02, 1], [1.26, 2], [1.66, 3], [2.03, 0],
-  [4.1, 1], [4.35, 3], [4.72, 0]];
-// Покой, подъём, вспышка, спад. Индексы совпадают с кадрами пламени.
-const FIRE_FRAMES = [0, 0, 1, 1, 2, 2, 3, 3, 1, 3, 0, 0, 1, 2, 2, 3, 3, 1, 3, 0];
+const CAPE_CUES = [[0, 0], [1, 1], [1.13, 2], [1.26, 3], [1.39, 4], [1.59, 5],
+  [1.76, 6], [1.94, 7], [2.12, 0], [4.1, 1], [4.23, 2], [4.41, 5],
+  [4.57, 6], [4.73, 7], [4.9, 0]];
+// Один индекс задаёт и кадр пламени, и рисунок его отражений.
+const FIRE_FRAMES = [0, 0, 1, 2, 3, 4, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 5, 6, 7, 7];
 const REFLECTIONS = [
   { strength: .18, armorShift: -4, bladeCenter: 848, bladeLength: 80 },
+  { strength: .34, armorShift: -2, bladeCenter: 831, bladeLength: 92 },
   { strength: .58, armorShift: 0, bladeCenter: 813, bladeLength: 105 },
+  { strength: .86, armorShift: 2, bladeCenter: 798, bladeLength: 115 },
   { strength: 1.15, armorShift: 4, bladeCenter: 784, bladeLength: 125 },
+  { strength: .78, armorShift: 3, bladeCenter: 803, bladeLength: 105 },
   { strength: .39, armorShift: 2, bladeCenter: 825, bladeLength: 90 },
+  { strength: .26, armorShift: -1, bladeCenter: 839, bladeLength: 84 },
 ];
 
 function influence(x, y, centerX, centerY, radiusX, radiusY) {
@@ -28,7 +34,7 @@ async function loadAtlas({ file, width, height }) {
   atlas.src = `/sprites/heroes/${file}`;
   try {
     await atlas.decode();
-    return atlas.naturalWidth === width * 4 && atlas.naturalHeight === height ? atlas : null;
+    return atlas.naturalWidth === width * POSE_COUNT && atlas.naturalHeight === height ? atlas : null;
   } catch {
     return null;
   }
