@@ -20,7 +20,6 @@ const PORTRAIT_SCENES = {
       ['smoke', 90.5, 40, 13, 17],
       ['glow', 91, 48, 30, 26],
       ['reflection', 85, 86.7, 42, 8],
-      ['flame', 91, 49.3, 10.5, 11],
       ['embers', 91.4, 45.4],
     ],
   },
