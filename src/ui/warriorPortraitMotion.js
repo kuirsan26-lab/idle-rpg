@@ -1,12 +1,15 @@
 // Области исходной иллюстрации 900×1125.
-const CAPE = { x: 110, y: 650, width: 168, height: 236 };
+const CAPE = { x: 122, y: 686, width: 152, height: 192 };
+const CAPE_ATLAS = '/sprites/heroes/warrior_portrait_cape.png';
 const ARMOR = { x: 297, y: 400, width: 308, height: 226 };
 const SWORD = { x: 357, y: 671, width: 85, height: 306 };
 const FRAME_INTERVAL = 1000 / 16;
 const LOOP_FRAMES = 120;
 
-// Время в секундах и сила движения или отсвета.
-const CAPE_CUES = [[0, 0], [.65, 0], [1.65, 1], [2.28, -.16], [3.4, 0], [4.25, .6], [5.1, -.13], [6.25, 0], [7.5, 0]];
+// Время в секундах и номер кадра. Два порыва используют один лист.
+const CAPE_CUES = [[0, 0], [1.02, 1], [1.26, 2], [1.66, 3], [2.03, 0],
+  [4.1, 1], [4.35, 3], [4.72, 0]];
+// Время в секундах и сила отсвета.
 const FIRE_CUES = [[0, .28], [.95, .25], [1.18, .8], [1.41, .38], [2.22, .45], [2.53, 1],
   [2.82, .35], [3.85, .3], [4.25, .64], [4.53, .42], [5.37, .82], [5.65, .25], [6.8, .36], [7.5, .28]];
 
@@ -30,45 +33,10 @@ function readPatch(context, { x, y, width, height }) {
   return { x, y, width, height, source: source.data, frame };
 }
 
-function prepareCape(context) {
-  const patch = readPatch(context, CAPE);
-  const { x, y, width, height } = patch;
-  const weights = new Float32Array(width * height);
-  for (let row = 1; row < height - 1; row++) {
-    for (let col = 1; col < width - 1; col++) {
-      const px = x + col;
-      const py = y + row;
-      const hem = influence(px, py, 219, 806, 69, 108);
-      const side = Math.min(1, (width - 1 - col) / 26);
-      weights[row * width + col] = hem * side;
-    }
-  }
-  return { ...patch, weights };
-}
-
-function paintCape(context, { x, y, width, height, source, frame, weights }, gust) {
-  for (let row = 1; row < height - 1; row++) {
-    for (let col = 1; col < width - 1; col++) {
-      const index = row * width + col;
-      const lift = weights[index] * gust;
-      if (!weights[index]) continue;
-
-      const sampleX = Math.max(0, Math.min(width - 1.001, col + lift * 9));
-      const sampleY = Math.max(0, Math.min(height - 1.001, row + lift * 5));
-      const left = Math.floor(sampleX);
-      const top = Math.floor(sampleY);
-      const fx = sampleX - left;
-      const fy = sampleY - top;
-      const upper = (top * width + left) * 4;
-      const lower = upper + width * 4;
-      for (let channel = 0; channel < 3; channel++) {
-        const a = source[upper + channel] * (1 - fx) + source[upper + channel + 4] * fx;
-        const b = source[lower + channel] * (1 - fx) + source[lower + channel + 4] * fx;
-        frame.data[index * 4 + channel] = a * (1 - fy) + b * fy;
-      }
-    }
-  }
-  context.putImageData(frame, x, y);
+function paintCape(context, image, atlas, frame) {
+  const { x, y, width, height } = CAPE;
+  context.drawImage(image, x, y, width, height, x, y, width, height);
+  context.drawImage(atlas, frame * width, 0, width, height, x, y, width, height);
 }
 
 function armorMask(x, y) {
@@ -124,7 +92,8 @@ export function attachWarriorPortraitMotion(scene, image) {
   if (!context) return;
   scene.append(canvas);
 
-  let cape;
+  let capeAtlas;
+  let previousCape = -1;
   let armor;
   let sword;
   let startTime;
@@ -143,11 +112,10 @@ export function attachWarriorPortraitMotion(scene, image) {
   });
 
   function paint(now) {
-    if (!cape) {
+    if (!armor) {
       canvas.width = image.naturalWidth;
       canvas.height = image.naturalHeight;
       context.drawImage(image, 0, 0);
-      cape = prepareCape(context);
       armor = prepareMetal(context, ARMOR, armorMask);
       sword = prepareMetal(context, SWORD, swordMask);
       canvas.dataset.ready = '';
@@ -157,7 +125,11 @@ export function attachWarriorPortraitMotion(scene, image) {
     if (frame !== previousFrame) {
       const time = frame * FRAME_INTERVAL / 1000;
       const light = sampleCues(FIRE_CUES, time);
-      paintCape(context, cape, sampleCues(CAPE_CUES, time));
+      const cape = CAPE_CUES.findLast(([at]) => at <= time)[1];
+      if (capeAtlas && cape !== previousCape) {
+        paintCape(context, image, capeAtlas, cape);
+        previousCape = cape;
+      }
       paintMetal(context, armor, light);
       paintMetal(context, sword, light);
       previousFrame = frame;
@@ -165,7 +137,12 @@ export function attachWarriorPortraitMotion(scene, image) {
     request = requestAnimationFrame(paint);
   }
 
-  // Границы областей рассчитаны на исходный размер этого портрета.
+  const atlas = new Image();
+  atlas.src = CAPE_ATLAS;
+  // Отсветы могут работать, даже если лист кадров временно недоступен.
+  atlas.decode().then(() => {
+    if (atlas.naturalWidth === CAPE.width * 4 && atlas.naturalHeight === CAPE.height) capeAtlas = atlas;
+  }).catch(() => {});
   image.decode().then(() => {
     if (!disposed && image.naturalWidth === 900 && image.naturalHeight === 1125) observer.observe(canvas);
   }).catch(() => canvas.remove());
