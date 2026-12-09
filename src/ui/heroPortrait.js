@@ -1,3 +1,5 @@
+import { attachWarriorPortraitMotion } from './warriorPortraitMotion.js';
+
 // Координаты и размеры заданы в процентах исходной иллюстрации.
 const PORTRAIT_SCENES = {
   novice: {
@@ -12,6 +14,7 @@ const PORTRAIT_SCENES = {
   },
   warrior_class: {
     ratio: 900 / 1125,
+    motion: attachWarriorPortraitMotion,
     layers: [
       ['wind', 35, 29, 68, 23],
       ['smoke', 90.5, 40, 13, 17],
@@ -39,7 +42,7 @@ const PORTRAIT_SCENES = {
 
 export function createHeroPortrait(image, artId) {
   const config = PORTRAIT_SCENES[artId];
-  if (!config) return image;
+  if (!config) return { element: image };
 
   const view = document.createElement('div');
   view.className = 'hero-portrait-view';
@@ -47,6 +50,7 @@ export function createHeroPortrait(image, artId) {
   scene.className = 'hero-portrait-scene';
   scene.style.setProperty('--hero-portrait-ratio', config.ratio);
   scene.append(image);
+  const dispose = config.motion?.(scene, image);
 
   const effects = document.createElement('div');
   effects.className = 'hero-portrait-fx';
@@ -73,5 +77,5 @@ export function createHeroPortrait(image, artId) {
     weather.append(rain);
     view.append(weather);
   }
-  return view;
+  return { element: view, dispose };
 }

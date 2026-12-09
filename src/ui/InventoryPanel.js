@@ -54,6 +54,7 @@ export class InventoryPanel {
 
   destroy() {
     this.close();
+    this._disposePortrait?.();
     this._unsubs.forEach(unsubscribe => unsubscribe());
   }
 
@@ -199,6 +200,8 @@ export class InventoryPanel {
 
     const art = this.state.getHeroArt();
     if (this.art.dataset.heroArt === art.id) return;
+    this._disposePortrait?.();
+    this._disposePortrait = undefined;
     this.art.dataset.heroArt = art.id;
     this.art.dataset.layout = art.portrait ? 'portrait' : 'sheet';
     const image = new Image();
@@ -206,7 +209,9 @@ export class InventoryPanel {
     image.draggable = false;
     if (art.portrait) {
       image.src = `/sprites/heroes/${art.portrait}`;
-      this.art.replaceChildren(createHeroPortrait(image, art.id));
+      const { element, dispose } = createHeroPortrait(image, art.id);
+      this._disposePortrait = dispose;
+      this.art.replaceChildren(element);
     } else {
       const frame = document.createElement('div');
       frame.className = 'hero-sprite-frame';
