@@ -2,6 +2,7 @@
  * Панель покупки боевых улучшений
  */
 import { UPGRADES_LIST, upgradeCost } from '../core/GameState.js';
+import { bindAutomationPurchase } from './automationPurchase.js';
 
 export class StatsPanel {
   /** @param {import('../core/GameState.js').GameState} state */
@@ -16,6 +17,7 @@ export class StatsPanel {
       state.on('player:goldChanged', () => this._updateButtonStates()),
       state.on('player:prestige', () => this._refreshAllUpgrades()),
       state.on('player:prestigeShopChanged', () => this._syncAutoBuy()),
+      bindAutomationPurchase(state, 'autoBuy', 'Автопокупка', '#upg-autobuy'),
     ];
   }
 
@@ -31,6 +33,7 @@ export class StatsPanel {
     if (autoCb) {
       autoCb.addEventListener('change', () => {
         this.state.automation.autoBuy = autoCb.checked;
+        this.state.save();
         this._syncAutoBuy();
       });
     }
@@ -44,11 +47,8 @@ export class StatsPanel {
     const unlocked = this.state.isAutomationUnlocked('autoBuy');
     autoCb.disabled = !unlocked;
     autoCb.checked  = unlocked && this.state.automation.autoBuy;
-    if (wrap) {
-      wrap.style.opacity = unlocked ? '1' : '0.5';
-      wrap.title = unlocked ? 'Авто-покупка самого дешёвого апгрейда' : '🔒 Откройте в магазине престижа';
-      wrap.classList.toggle('enabled', unlocked && this.state.automation.autoBuy);
-    }
+    wrap.hidden = !unlocked;
+    wrap.classList.toggle('enabled', autoCb.checked);
   }
 
   _refreshAllUpgrades() {

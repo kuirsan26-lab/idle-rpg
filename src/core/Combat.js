@@ -198,7 +198,7 @@ export class CombatSystem {
       return;
     }
 
-    // Автоматизация (требует разблокировки в магазине престижа)
+    // Автоматизация работает после покупки за очки престижа.
     if (this.state.automation.autoCast && this.state.isAutomationUnlocked('autoCast')
         && this.mobs.length > 0 && this.state.isSkillReady()) {
       this.state.triggerSkill();

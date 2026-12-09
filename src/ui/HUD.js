@@ -4,6 +4,7 @@
 import { CLASS_MAP, BRANCH_COLORS } from '../data/classes.js';
 import { xpForLevel } from '../core/GameState.js';
 import { describeSkill } from '../data/skills.js';
+import { bindAutomationPurchase } from './automationPurchase.js';
 
 export class HUD {
   /** @param {import('../core/GameState.js').GameState} state */
@@ -34,6 +35,7 @@ export class HUD {
       state.on('shadow:perkBought',     () => this._updateCurrencies()),
 
       state.on('player:prestigeShopChanged', () => this._syncAutoCast()),
+      bindAutomationPurchase(state, 'autoCast', 'Автокаст', '#skill-autocast'),
       state.on('combat:milestone', (d) => this._showMilestone(d)),
     ];
 
@@ -74,7 +76,10 @@ export class HUD {
     const autoCb = document.getElementById('skill-autocast');
     if (autoCb && !autoCb.dataset.bound) {
       autoCb.dataset.bound = '1';
-      autoCb.addEventListener('change', () => { this.state.automation.autoCast = autoCb.checked; });
+      autoCb.addEventListener('change', () => {
+        this.state.automation.autoCast = autoCb.checked;
+        this.state.save();
+      });
     }
     this._syncAutoCast();
 
@@ -82,7 +87,6 @@ export class HUD {
     this._updateSkillCd();
   }
 
-  /** Состояние чекбокса авто-каста с учётом разблокировки в магазине престижа */
   _syncAutoCast() {
     const autoCb = document.getElementById('skill-autocast');
     const wrap   = document.getElementById('skill-autocast-wrap');
@@ -90,11 +94,7 @@ export class HUD {
     const unlocked = this.state.isAutomationUnlocked('autoCast');
     autoCb.disabled = !unlocked;
     autoCb.checked  = unlocked && this.state.automation.autoCast;
-    if (wrap) {
-      wrap.style.opacity = unlocked ? '1' : '0.5';
-      wrap.title = unlocked ? 'Авто-каст по готовности' : '🔒 Откройте в магазине престижа';
-      wrap.firstChild && (wrap.childNodes[1].textContent = unlocked ? ' Авто' : ' 🔒');
-    }
+    wrap.hidden = !unlocked;
   }
 
   _updateSkillUpgrade() {
@@ -118,8 +118,9 @@ export class HUD {
       ? this.state.gold >= next.cost
       : this.state.prestigePoints >= next.cost;
     btn.disabled = !affordable;
-    if (costEl) costEl.textContent = next.type === 'gold' ? `${this._fmt(next.cost)}🪙` : `${next.cost}ПО`;
-    btn.title = `Ур.${level + 1}: ${next.label}`;
+    if (costEl) costEl.textContent = next.type === 'gold' ? `${this._fmt(next.cost)}🪙` : `${next.cost} ПО`;
+    const missingPoints = next.type === 'pp' ? Math.max(0, next.cost - this.state.prestigePoints) : 0;
+    btn.title = `Ур.${level + 1} · ${next.label}${missingPoints ? ` · Не хватает ${missingPoints} ПО` : ''}`;
   }
 
   _updateSkillCd() {

@@ -1,6 +1,7 @@
 import { CLASS_MAP } from '../data/classes.js';
 import { RARITY_COLOR, RARITY_LABEL, ITEM_TYPE_ICON, ITEM_TYPE_LABEL, formatBonuses, SELL_VALUE } from '../data/items.js';
 import { createHeroPortrait } from './heroPortrait.js';
+import { bindAutomationPurchase } from './automationPurchase.js';
 
 const SLOTS = ['weapon', 'armor', 'accessory'];
 const number = new Intl.NumberFormat('ru', { maximumFractionDigits: 1 });
@@ -36,6 +37,7 @@ export class InventoryPanel {
         if (this.dialog.open) this._refresh();
       }),
       state.on('player:prestigeShopChanged', () => this._syncAutoSell()),
+      bindAutomationPurchase(state, 'autoSell', 'Автопродажа', '#inv-autosell [data-as="off"]'),
     ];
 
     window.game = window.game || {};
@@ -91,6 +93,7 @@ export class InventoryPanel {
       const mode = event.target.closest('[data-as]')?.dataset.as;
       if (!mode || !this.state.isAutomationUnlocked('autoSell')) return;
       this.state.automation.autoSell = mode;
+      this.state.save();
       this._syncAutoSell();
     });
 
@@ -334,6 +337,6 @@ export class InventoryPanel {
       button.setAttribute('aria-pressed', String(button.dataset.as === mode));
       button.disabled = !unlocked;
     }
-    this.autosell.title = unlocked ? 'Автопродажа добычи по редкости' : 'Открывается в магазине престижа';
+    this.autosell.querySelector('.autosell-modes').hidden = !unlocked;
   }
 }

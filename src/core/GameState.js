@@ -452,7 +452,7 @@ export class GameState extends EventBus {
     return true;
   }
 
-  /** Купить постоянное улучшение в магазине престижа */
+  /** Купить постоянное улучшение за очки престижа */
   buyPrestigeUpgrade(id) {
     const upg  = PRESTIGE_UPGRADES_MAP.get(id);
     if (!upg) return false;
@@ -461,9 +461,12 @@ export class GameState extends EventBus {
     if (this.prestigePoints < upg.cost) return false;
     this.prestigePoints -= upg.cost;
     this.prestigeShop[id] = rank + 1;
-    this.currentHp = this.getStats().maxHp; // пересчитать HP при изменении бонусов
+    const changesStats = upg.group !== 'auto';
+    if (changesStats) this.currentHp = this.getStats().maxHp;
+    this.emit('player:ppChanged', { pp: this.prestigePoints });
     this.emit('player:prestigeShopChanged');
-    this.emit('player:statsChanged');
+    if (changesStats) this.emit('player:statsChanged');
+    this.save();
     return true;
   }
 
@@ -684,7 +687,7 @@ export class GameState extends EventBus {
     return false;
   }
 
-  /** Разблокирована ли автоматизация (куплена в магазине престижа) */
+  /** Разблокирована ли автоматизация за очки престижа */
   isAutomationUnlocked(key) {
     return this.getPrestigeRank(key) > 0;
   }

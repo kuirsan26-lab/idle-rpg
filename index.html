@@ -1169,9 +1169,10 @@
               <button class="upg-mode-btn" data-mode="10">×10</button>
               <button class="upg-mode-btn" data-mode="max">МАКС</button>
             </div>
-            <label id="upg-autobuy-wrap" title="Авто-покупка самого дешёвого апгрейда">
+            <label id="upg-autobuy-wrap" title="Автопокупка самого дешёвого улучшения" hidden>
               <input type="checkbox" id="upg-autobuy"> Авто
             </label>
+            <button type="button" class="automation-unlock" data-buy-automation="autoBuy" hidden></button>
           </div>
         </div>
         <div id="upgrades-scroll"></div>
@@ -1219,7 +1220,8 @@
           <div id="skill-cd-bar"><div id="skill-cd-fill" style="width:100%"></div></div>
         </button>
         <button id="skill-upgrade-btn" title="Усилить скилл">▲ Ур.<span id="skill-level">0</span> · <span id="skill-upgrade-cost">—</span></button>
-        <label id="skill-autocast-wrap" title="Авто-каст по готовности"><input type="checkbox" id="skill-autocast"> Авто</label>
+        <label id="skill-autocast-wrap" title="Автоприменение навыка по готовности" hidden><input type="checkbox" id="skill-autocast"> Авто</label>
+        <button type="button" class="automation-unlock" data-buy-automation="autoCast" hidden></button>
         <span id="skill-zone-desc"></span>
       </div>
       <nav class="battle-actions" aria-label="Мир">
@@ -1448,11 +1450,14 @@
         </div>
         <p class="hero-inventory-hint">Выберите предмет или перетащите его на героя.</p>
         <div id="inv-grid"></div>
-        <div id="inv-autosell" aria-label="Автопродажа добычи" role="group">
+        <div id="inv-autosell">
           <span>Автопродажа</span>
-          <button type="button" data-as="off" aria-pressed="true">Выкл.</button>
-          <button type="button" data-as="common" aria-pressed="false">Обычные</button>
-          <button type="button" data-as="rare" aria-pressed="false">До редких</button>
+          <div class="autosell-modes" role="group" aria-label="Режим автопродажи" hidden>
+            <button type="button" data-as="off" aria-pressed="true">Выкл.</button>
+            <button type="button" data-as="common" aria-pressed="false">Обычные</button>
+            <button type="button" data-as="rare" aria-pressed="false">До редких</button>
+          </div>
+          <button type="button" class="automation-unlock" data-buy-automation="autoSell" hidden>Открыть</button>
         </div>
       </section>
       <section id="hero-stats" aria-labelledby="hero-stats-title">

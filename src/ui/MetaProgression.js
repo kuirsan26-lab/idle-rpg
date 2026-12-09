@@ -59,7 +59,7 @@ export class MetaProgression {
           <div class="meta-achievements meta-scroll"></div>
           <footer class="meta-ach-footer">
             <p>Убийства сбрасываются между забегами. Цели на обычные убийства нужно выполнять за один забег.</p>
-            <p><img class="meta-currency-icon" src="/icons/currency-prestige.png" alt=""> <strong data-points></strong> · ПО тратятся на IV–V уровни навыков.</p>
+            <p><img class="meta-currency-icon" src="/icons/currency-prestige.png" alt=""> <strong data-points></strong> · ПО тратятся на автоматизацию и IV–V уровни навыков.</p>
           </footer>
         </section>
         <section id="meta-run" class="meta-panel" aria-labelledby="meta-run-title">
