@@ -61,20 +61,6 @@ export class HUD {
 
     this._milestoneTimeout = null;
     this._skillCdTimer = setInterval(() => this._updateSkillCd(), 100);
-
-    // Prestige modal → endRun() + RunSummary
-    document.getElementById('prestige-confirm-btn').addEventListener('click', () => {
-      document.getElementById('prestige-modal-overlay').classList.remove('visible');
-      const summary = this.state.endRun();
-      window.game?.showRunSummary?.(summary, () => window.game?.restartCombat?.());
-    });
-    document.getElementById('prestige-cancel-btn').addEventListener('click', () => {
-      document.getElementById('prestige-modal-overlay').classList.remove('visible');
-    });
-
-    // Экспозиция для кнопки в HTML (onclick)
-    window.game = window.game || {};
-    window.game.showPrestigeModal = () => this.showPrestigeModal();
   }
 
   destroy() {
@@ -189,30 +175,6 @@ export class HUD {
     if (el) el.textContent = this.state.inventory.length > 0 ? `(${this.state.inventory.length})` : '';
   }
 
-  showPrestigeModal() {
-    const hasKeep  = this.state.getPrestigeRank('keepUpgrades') > 0;
-    const hasWave  = this.state.getPrestigeRank('startWave') > 0;
-    const startGold = (this.state.getPrestigeRank('startGold1') ? 1000 : 0)
-                    + (this.state.getPrestigeRank('startGold2') ? 5000 : 0)
-                    + (this.state.getPrestigeRank('startGold3') ? 25000 : 0);
-
-    document.getElementById('prestige-bonus-text').textContent =
-      `Сброс прогресса, бонусы из магазина сохраняются`;
-
-    const keepRow  = document.getElementById('prestige-keep-upgrades-row');
-    const goldRow  = document.getElementById('prestige-start-gold-row');
-    const waveRow  = document.getElementById('prestige-start-wave-row');
-
-    if (keepRow) keepRow.style.display = hasKeep ? '' : 'none';
-    if (goldRow) {
-      goldRow.style.display = startGold > 0 ? '' : 'none';
-      const goldVal = document.getElementById('prestige-start-gold-val');
-      if (goldVal) goldVal.textContent = this._fmt(startGold);
-    }
-    if (waveRow) waveRow.style.display = hasWave ? '' : 'none';
-
-    document.getElementById('prestige-modal-overlay').classList.add('visible');
-  }
 
   _update() {
     this._updateClass();
@@ -275,15 +237,14 @@ export class HUD {
   }
 
   _updatePrestigeBtn() {
-    const canDo = this.state.canEndRun ? this.state.canEndRun() : this.state.canPrestige?.();
+    const canDo = this.state.canEndRun();
     const btn   = document.getElementById('prestige-btn');
     const hudPp = document.getElementById('hud-pp');
     const area  = document.getElementById('prestige-area');
 
     // Контекстная видимость: кнопка появляется только после победы над боссом Зоны 1
-    const forestBeaten = this.state.zonesProgress?.forest?.bossDefeated === true;
     if (area) {
-      if (forestBeaten) {
+      if (canDo) {
         if (!this._prestigeAreaShown) {
           // Первый раз показываем — анимация fadeIn
           area.style.display = 'flex';
@@ -301,7 +262,7 @@ export class HUD {
     if (btn) {
       btn.disabled    = !canDo;
       btn.textContent = '⚡ Завершить ран';
-      btn.title       = canDo ? 'Завершить ран и получить Души' : 'Нужна волна 10 или победа над боссом Зоны 1';
+      btn.title       = canDo ? 'Завершить забег и получить Души' : 'Победите босса Тёмного Леса';
     }
     if (hudPp) hudPp.textContent = this.state.prestigePoints;
   }

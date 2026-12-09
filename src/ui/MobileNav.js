@@ -27,7 +27,7 @@ export class MobileNav {
       <button class="mtab" data-action="stats"><span class="mtab-icon">📊</span>Статы</button>
       <button class="mtab" data-action="classes"><span class="mtab-icon">🌿</span>Классы</button>
       <button class="mtab" data-action="inventory"><span class="mtab-icon">🛡</span>Герой</button>
-      <button class="mtab" data-action="achievements"><span class="mtab-icon">🏆</span>Ачивки</button>
+      <button class="mtab" data-action="achievements" aria-label="Метапрогрессия"><span class="mtab-icon">🏆</span>Мета</button>
       <button class="mtab" data-action="settings"><span class="mtab-icon">⚙️</span>Ещё</button>
     `;
     app.appendChild(bar);

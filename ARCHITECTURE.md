@@ -33,7 +33,7 @@
 
 ```
 src/
-  main.js              — точка входа, монтирование Phaser + UI + MainMenu + ClassTreeGraph + AchievementsPanel
+  main.js              — точка входа, монтирование Phaser, MainMenu и интерфейса
   i18n/
     index.js            — getLang(), setLang(), t(key); язык в localStorage
     ru.js               — русские строки (сейчас только главное меню)
@@ -66,7 +66,7 @@ src/
     classAtlasCanvas.js — компоновка и отрисовка всех узлов, масштабирование и мини-карта
     BattleInfoPanel.js  — левая панель арены: зона, прогресс волны, список врагов+HP, счётчик убийств
     Tutorial.js         — онбординг первого запуска: 4 шага с подсветкой целей; state.tutorialDone сохраняется между ранами
-    AchievementsPanel.js— модалка достижений: список, прогресс-бары, тост-уведомления
+    MetaProgression.js  — достижения, Зеркало Теней, завершение и итоги забега
     StatsPanel.js       — правая панель: статы + магазин апгрейдов
     PrestigeShop.js     — модалка магазина престижа (10 апгрейдов)
     SettingsMenu.js     — настройки (статистика, сброс, changelog, экспорт/импорт)
@@ -109,7 +109,7 @@ public/
 └────────────────────────────────────────────────────────────────────────────┘
 
 Модалки: #class-modal-overlay · #prestige-modal-overlay · #settings-overlay
-         #achievements-overlay · #radial-graph-overlay
+         #meta-overlay · #class-graph-overlay
 Главное меню: #main-menu-overlay (position:absolute inset:0 z-index:500, внутри #app для масштабирования)
 ```
 
@@ -128,7 +128,7 @@ GameState (EventBus)
   ├── GameScene.js       слушает state.on('classChanged', 'waveStarted', ...)
   ├── StatsPanel.js      слушает state.on('statsChanged', 'goldChanged', ...)
   ├── HUD.js             слушает state.on('goldChanged', 'levelUp', 'ppChanged', ...)
-  ├── AchievementsPanel  слушает state.on('achievementUnlocked')
+  ├── MetaProgression    слушает state.on('player:achievementUnlocked')
   └── BattleStrip.js     обновляется через combat-колбэки
 ```
 
@@ -149,7 +149,7 @@ GameState (EventBus)
 | `player:respawn` | респавн после смерти | HUD (лог), BattleStrip |
 | `player:prestigeShopChanged` | куплен апгрейд в магазине престижа | — |
 | `player:ppChanged` | изменилось количество ПО (всегда из achievementUnlocked) | HUD (счётчик ПО, кнопка престижа) |
-| `player:achievementUnlocked` | выполнено достижение `{ ach }` | AchievementsPanel (обновить список + тост) |
+| `player:achievementUnlocked` | выполнено достижение `{ ach }` | MetaProgression (обновить список + тост) |
 
 > **Правило:** `player:statsChanged` — дорогое событие (вызывает пересчёт всего UI). Не эмитить из горячего пути (убийство, удар). Только при реальном изменении статов.
 
@@ -346,7 +346,7 @@ onPlayerAttack: burn → if rand < burn% → mob.burnTicks=4, mob.burnDmg=atk*0.
 
 **Новые поля GameState:** `bossKillCount`, `poisonKillCount` (сохраняются, не сбрасываются при престиже).
 
-**AchievementsPanel (`src/ui/AchievementsPanel.js`):** открывается по `window.game.openAchievements()` / кнопкой 🏆 в HUD. Hidden-ачивки показываются как `???` до выполнения. Прогресс-бары для ачивок с `ach.progress(state)`.
+Экран «Метапрогрессия» объединяет достижения, завершение забега и Зеркало Теней. Кнопки 🏆 и 💜 открывают нужный раздел. На телефоне разделы доступны через вкладки. Скрытые достижения показываются как `???` до выполнения. Предпросмотр награды и её начисление используют `GameState.getRunRewards()`. При подтверждении бой останавливается и возобновляется после закрытия итогов. [Памятка по метапрогрессии](docs/metaprogression.md).
 
 ### Активные скиллы
 

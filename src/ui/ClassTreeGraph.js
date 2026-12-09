@@ -171,7 +171,7 @@ export class ClassTreeGraph {
     });
   }
 
-  open({ filter = 'all' } = {}) {
+  open({ filter = 'all', view = filter === 'available' ? 'list' : 'atlas' } = {}) {
     if (!this.graph) {
       this.graph = new ClassAtlasCanvas(
         this.dialog.querySelector('.ca-canvas'), this.dialog.querySelector('.ca-minimap canvas'),
@@ -190,7 +190,7 @@ export class ClassTreeGraph {
     this.page = 0;
     this.requirementOrigin = null;
     this.status = filter;
-    this.view = filter === 'available' ? 'list' : 'atlas';
+    this.view = view;
     this._updateProgress();
     this.selected = filter === 'available' ? (this.nextIds.values().next().value ?? this.state.currentClass) : this.state.currentClass;
     if (!this.dialog.open) this.dialog.showModal();

@@ -16,12 +16,10 @@ import { PrestigeShop }  from './ui/PrestigeShop.js';
 import { InventoryPanel }  from './ui/InventoryPanel.js';
 import { MainMenu }        from './ui/MainMenu.js';
 import { ClassTreeGraph }     from './ui/ClassTreeGraph.js';
-import { AchievementsPanel }  from './ui/AchievementsPanel.js';
+import { MetaProgression }    from './ui/MetaProgression.js';
 import { MobileNav }          from './ui/MobileNav.js';
 import { OfflineModal }       from './ui/OfflineModal.js';
 import { ZoneMap }            from './ui/ZoneMap.js';
-import { RunSummary }         from './ui/RunSummary.js';
-import { ShadowMirror }       from './ui/ShadowMirror.js';
 import { Tutorial }           from './ui/Tutorial.js';
 import { BattleInfoPanel }    from './ui/BattleInfoPanel.js';
 import { CLASS_MAP }     from './data/classes.js';
@@ -72,27 +70,11 @@ const settingsMenu   = new SettingsMenu(state);
 const prestigeShop   = new PrestigeShop(state);
 const inventoryPanel  = new InventoryPanel(state);
 const classTreeGraph   = new ClassTreeGraph(state);
-const achievementsPanel = new AchievementsPanel(state);
+new MetaProgression(state, combat);
 const mobileNav         = new MobileNav();
 const offlineModal      = new OfflineModal();
 const zoneMap           = new ZoneMap(state);
-const runSummary        = new RunSummary();
-const shadowMirror      = new ShadowMirror(state);
 new BattleInfoPanel(state);
-
-// restartCombat — перезапуск боя после конца рана
-window.game.restartCombat = () => {
-  combat.mobs = [];
-  combat.waveState = 'fighting';
-  combat.deathsOnWave = 0;
-  combat.attackCooldown = 0;
-  combat._pendingPoison = null;
-  state.isAlive  = true;
-  state.currentHp = state.getStats().maxHp;
-  state.emit('player:hpChanged', { hp: state.currentHp });
-  combat._emit('onRespawn', {});
-  combat._spawnWave();
-};
 
 // Логирование боевых событий
 combat.register({

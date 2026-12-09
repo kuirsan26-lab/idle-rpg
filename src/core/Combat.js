@@ -59,6 +59,13 @@ export class CombatSystem {
 
   start() {
     this._spawnWave();
+    this.resume();
+  }
+
+  resume() {
+    if (this._rafId !== null) return;
+    this._lastTick = performance.now();
+    this._accumulated = 0;
     this._rafId = requestAnimationFrame(this._loop.bind(this));
   }
 

@@ -246,7 +246,7 @@ export class InventoryPanel {
 
   _renderInventory() {
     const inventory = this.state.inventory;
-    document.getElementById('inv-count').textContent = `${inventory.length} / 20`;
+    document.getElementById('inv-count').textContent = `${inventory.length} / ${this.state.getInventoryCapacity()}`;
     for (const filter of this.filters.querySelectorAll('[data-filter]')) {
       filter.setAttribute('aria-pressed', String(filter.dataset.filter === this.filter));
     }

@@ -557,35 +557,6 @@
     }
     .modal-cancel-btn:hover { background: rgba(255,255,255,0.05); color: #aaa; }
 
-    /* ═══════════════════════════ PRESTIGE MODAL ═══════════════════════════ */
-    #prestige-modal-overlay {
-      display: none; position: fixed; inset: 0;
-      background: rgba(0,0,0,0.82); z-index: 101;
-      align-items: center; justify-content: center;
-    }
-    #prestige-modal-overlay.visible { display: flex; }
-    #prestige-modal {
-      background: linear-gradient(135deg,#1a1200,#2a1e00);
-      border: 2px solid #b8860b; border-radius: 12px; padding: 26px; width: 400px;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.9), 0 0 40px rgba(184,134,11,0.25);
-      text-align: center;
-    }
-    #prestige-modal h2 { font-size: 21px; color: #ffd700; margin-bottom: 8px; }
-    #prestige-modal p { font-size: 12px; color: #ccc; margin-bottom: 14px; line-height: 1.6; }
-    #prestige-modal .prestige-bonus { font-size: 13px; color: #ffa500; font-weight: 700; margin-bottom: 18px; }
-    #prestige-modal .prestige-actions { display: flex; gap: 11px; }
-    .prestige-confirm-btn {
-      flex: 1; padding: 11px;
-      background: linear-gradient(135deg,#b8860b,#ffd700);
-      color: #1a0a00; border: none; border-radius: 6px;
-      font-size: 13px; font-weight: 700; cursor: pointer;
-    }
-    .prestige-confirm-btn:hover { filter: brightness(1.15); }
-    .prestige-cancel-btn {
-      flex: 1; padding: 11px; background: transparent;
-      border: 1px solid #444; border-radius: 6px; color: #777; font-size: 13px; cursor: pointer;
-    }
-
     /* ═══════════════════════════ SETTINGS MODAL ═══════════════════════════ */
     #settings-overlay {
       display: none; position: fixed; inset: 0;
@@ -1069,66 +1040,6 @@
       color: var(--text-parchment) !important;
     }
 
-    /* ═══════════════════════════ ACHIEVEMENTS ═══════════════════════════ */
-    #achievements-overlay {
-      display: none; position: fixed; inset: 0; z-index: 300;
-      background: rgba(0,0,0,0.85); align-items: center; justify-content: center;
-    }
-    #achievements-overlay.visible { display: flex; }
-    #achievements-modal {
-      background: var(--bg-panel); border: 1px solid var(--border-dark); border-radius: 8px;
-      width: 520px; max-height: 80vh; display: flex; flex-direction: column;
-      box-shadow: 0 8px 40px rgba(0,0,0,0.95), 0 0 30px rgba(139,0,0,0.1);
-    }
-    #achievements-modal .ach-header {
-      padding: 14px 18px 10px;
-      background: linear-gradient(180deg, #12060a, var(--bg-panel));
-      border-bottom: 1px solid var(--border-dark);
-      display: flex; align-items: center; gap: 12px;
-      position: relative;
-    }
-    #achievements-modal .ach-header::after {
-      content: ''; position: absolute; bottom: 0; left: 0; right: 0;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, var(--border-red) 30%, var(--border-red) 70%, transparent);
-    }
-    #achievements-modal .ach-header h3 {
-      font-size: 15px; color: var(--text-parchment); flex: 1;
-      font-family: var(--font-heading); letter-spacing: 2px;
-    }
-    #achievements-modal .ach-header .ach-stats { font-size: 11px; color: var(--text-muted); }
-    #achievements-modal .ach-header button {
-      background: transparent; border: 1px solid var(--border-dark); color: var(--border-red);
-      font-size: 18px; cursor: pointer; padding: 2px 6px; border-radius: 4px;
-      transition: color 0.15s, border-color 0.15s;
-    }
-    #achievements-modal .ach-header button:hover { color: var(--accent-bright); border-color: var(--border-red); }
-    #ach-list { overflow-y: auto; padding: 10px 14px; flex: 1; }
-    #ach-list::-webkit-scrollbar { width: 3px; }
-    #ach-list::-webkit-scrollbar-thumb { background: var(--border-dark); }
-    .ach-item {
-      display: flex; align-items: flex-start; gap: 10px;
-      padding: 8px 10px; margin-bottom: 5px; border-radius: 5px;
-      border: 1px solid #2a1010; background: #12060a;
-      transition: border-color 0.12s;
-    }
-    .ach-done { background: rgba(139,0,0,0.05); border-color: var(--border-red); }
-    .ach-pending { background: #12060a; }
-    .ach-hidden { opacity: 0.4; }
-    .ach-icon { font-size: 16px; line-height: 1; padding-top: 2px; flex-shrink: 0; }
-    .ach-body { flex: 1; min-width: 0; }
-    .ach-name { font-size: 12px; font-weight: 700; color: var(--text-parchment); }
-    .ach-done .ach-name { color: var(--color-gold); }
-    .ach-desc { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
-    .ach-progress-bar {
-      height: 3px; background: #1a0a1a; border-radius: 2px; margin-top: 5px; overflow: hidden;
-    }
-    .ach-progress-fill { height: 100%; background: linear-gradient(90deg, var(--border-red), var(--accent-bright)); border-radius: 2px; }
-    .ach-done .ach-progress-fill { background: linear-gradient(90deg, #8b0000, var(--color-gold)); }
-    .ach-progress-label { font-size: 9px; color: var(--text-muted); margin-top: 2px; }
-    .ach-reward { font-size: 11px; color: var(--text-muted); white-space: nowrap; padding-top: 2px; }
-    .ach-reward-done { color: var(--color-souls); font-weight: 700; }
-
     /* Toast уведомление */
     #ach-toast {
       position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
@@ -1278,8 +1189,7 @@
       }
 
       /* ── Модалки/оверлеи: резиновые ── */
-      #class-modal, #prestige-modal, #settings-modal,
-      #prestige-shop-modal, #achievements-modal {
+      #class-modal, #settings-modal, #prestige-shop-modal {
         width: calc(100vw - 20px) !important;
         max-width: 460px;
         max-height: 88dvh !important;
@@ -1296,6 +1206,7 @@
   <link rel="stylesheet" href="/src/ui/arena.css">
   <link rel="stylesheet" href="/src/ui/hero.css">
   <link rel="stylesheet" href="/src/ui/heroPortrait.css">
+  <link rel="stylesheet" href="/src/ui/metaProgression.css">
 </head>
 <body>
   <div id="app">
@@ -1326,7 +1237,7 @@
       </div>
       <div id="hud-divider"></div>
       <button id="shadow-mirror-btn" onclick="window.game && window.game.openShadowMirror()" title="Зеркало Теней — Души и постоянные перки">💜 <span id="hud-souls-count">0</span></button>
-      <button id="achievements-btn" onclick="window.game && window.game.openAchievements()" title="Достижения">🏆 Ачивки</button>
+      <button id="achievements-btn" onclick="window.game && window.game.openAchievements()" title="Метапрогрессия · Достижения">🏆 Ачивки</button>
       <button id="settings-btn" onclick="window.game && window.game.openSettings()" title="Настройки">⚙️</button>
     </div>
 
@@ -1530,25 +1441,6 @@
     </div>
   </div>
 
-  <!-- ══════ PRESTIGE MODAL ══════ -->
-  <div id="prestige-modal-overlay">
-    <div id="prestige-modal">
-      <h2>⭐ Перерождение ⭐</h2>
-      <div class="prestige-bonus" id="prestige-bonus-text">+0 ПО</div>
-      <div id="prestige-modal-details" style="font-size:11px;color:#ccc;line-height:1.8;margin-bottom:14px;text-align:left;">
-        <div>✅ <span style="color:#7dda7d;">Сохранится:</span> Очки Престижа, магазин ПО</div>
-        <div id="prestige-keep-upgrades-row">✅ <span style="color:#7dda7d;">Сохранятся:</span> Улучшения магазина</div>
-        <div>🔄 <span style="color:#ff9f3f;">Сбросится:</span> Уровень, класс, золото</div>
-        <div id="prestige-start-gold-row" style="display:none;">💰 <span style="color:#ffd700;">Стартовое золото:</span> <span id="prestige-start-gold-val">0</span></div>
-        <div id="prestige-start-wave-row" style="display:none;">🌊 <span style="color:#7db8ff;">Начало с волны 5</span></div>
-      </div>
-      <div class="prestige-actions">
-        <button class="prestige-confirm-btn" id="prestige-confirm-btn">Переродиться!</button>
-        <button class="prestige-cancel-btn"  id="prestige-cancel-btn">Ещё нет</button>
-      </div>
-    </div>
-  </div>
-
   <!-- ══════ PRESTIGE SHOP OVERLAY ══════ -->
   <div id="prestige-shop-overlay">
     <div id="prestige-shop-modal">
@@ -1713,24 +1605,8 @@
     </div>
   </div>
 
-  <!-- ACHIEVEMENTS MODAL -->
-  <div id="achievements-overlay">
-    <div id="achievements-modal">
-      <div class="ach-header">
-        <h3>🏆 Достижения</h3>
-        <div class="ach-stats">
-          <span id="ach-count">0 / 20</span> &nbsp;·&nbsp;
-          <span id="ach-pp-total">0 / 92 ПО</span>
-        </div>
-        <button onclick="window.game && document.getElementById('achievements-overlay').classList.remove('visible')"
-          style="background:none;border:none;color:#555;cursor:pointer;font-size:18px;line-height:1;padding:0 0 0 12px">✕</button>
-      </div>
-      <div id="ach-list"></div>
-    </div>
-  </div>
-
   <!-- ACHIEVEMENT TOAST -->
-  <div id="ach-toast"></div>
+  <div id="ach-toast" role="status"></div>
 
   <!-- OFFLINE / WELCOME BACK MODAL -->
   <div id="offline-overlay">

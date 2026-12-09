@@ -521,7 +521,7 @@ export class GameState extends EventBus {
       return null;
     }
 
-    if (this.inventory.length >= 20) return null; // инвентарь полон
+    if (this.inventory.length >= this.getInventoryCapacity()) return null;
     this.inventory.push(item);
     this.emit('player:inventoryChanged', { item });
     return item;
@@ -551,7 +551,7 @@ export class GameState extends EventBus {
   unequipItem(slot) {
     const item = this.equipment[slot];
     if (!item) return false;
-    if (this.inventory.length >= 20) return false;
+    if (this.inventory.length >= this.getInventoryCapacity()) return false;
     this.inventory.push(item);
     this.equipment[slot] = null;
     this.emit('player:statsChanged');
@@ -806,6 +806,10 @@ GameState.prototype.getShadowPerkRank = function(id) {
   return this.shadowPerks[id] ?? 0;
 };
 
+GameState.prototype.getInventoryCapacity = function() {
+  return 20 + this.getShadowPerkRank('abyss_seal');
+};
+
 /** Купить ранг перка Зеркала Теней */
 GameState.prototype.buyShadowPerk = function(id) {
   const perk = SHADOW_PERKS_MAP.get(id);
@@ -817,31 +821,33 @@ GameState.prototype.buyShadowPerk = function(id) {
   this.shadowPerks[id] = rank + 1;
   this.emit('shadow:perkBought', { id, rank: rank + 1 });
   this.emit('player:statsChanged');
+  this.save();
   return true;
 };
 
-/** Рассчитать Души за текущий ран */
-GameState.prototype.calcRunSouls = function() {
-  const zonesCleared = Object.values(this.zonesProgress).filter(z => z.bossDefeated).length;
-  const zoneBonus  = zonesCleared * 25;
-  const waveBonus  = Math.floor(this.globalWave / 10);
-  const levelBonus = Math.floor(this.level / 5);
-  return Math.max(1, zoneBonus + waveBonus + levelBonus);
+GameState.prototype.getRunRewards = function() {
+  const zonesCleared = Object.values(this.zonesProgress).filter(zone => zone.bossDefeated).length;
+  const zoneSouls = zonesCleared * 25;
+  const waveSouls = Math.floor(this.globalWave / 10);
+  const levelSouls = Math.floor(this.level / 5);
+  return { zonesCleared, zoneSouls, waveSouls, levelSouls, soulsEarned: Math.max(1, zoneSouls + waveSouls + levelSouls) };
 };
 
 /** Завершить ран: начислить Души, вернуть итоги, сбросить прогресс */
 GameState.prototype.endRun = function() {
-  const soulsEarned = this.calcRunSouls();
+  if (!this.canEndRun()) return null;
+  const rewards = this.getRunRewards();
   const summary = {
-    zonesCleared: Object.values(this.zonesProgress).filter(z => z.bossDefeated).length,
+    ...rewards,
+    clearedZoneIds: ZONE_IDS.filter(id => this.zonesProgress[id].bossDefeated),
     globalWave:   this.globalWave,
     totalKills:   this.totalKills,
     level:        this.level,
-    soulsEarned,
   };
 
-  this.souls += soulsEarned;
+  this.souls += rewards.soulsEarned;
   this.prestigeCount++;
+  this.checkAchievements();
 
   // Сброс прогресса рана (souls/shadowPerks/skillLevels/achievements — сохраняются)
   this.level = 1;
@@ -883,5 +889,5 @@ GameState.prototype.endRun = function() {
 
 /** Можно ли завершить ран */
 GameState.prototype.canEndRun = function() {
-  return this.zonesProgress?.forest?.bossDefeated || this.globalWave >= 10;
+  return this.zonesProgress.forest.bossDefeated;
 };
