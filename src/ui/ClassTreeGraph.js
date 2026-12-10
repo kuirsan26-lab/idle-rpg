@@ -3,6 +3,7 @@ import {
   DEPTH_LEVEL_REQ, DEPTH_GOLD_COST, getAncestors, getCumulativeBonuses,
 } from '../data/classes.js';
 import { getHeroArt } from '../data/heroArt.js';
+import { CLASS_BONUS_NAMES as bonusNames } from '../data/classBonusNames.js';
 import { ATLAS_BRANCHES, BRANCH_ICONS, ClassAtlasCanvas, MAX_ZOOM } from './classAtlasCanvas.js';
 import './classAtlas.css';
 
@@ -15,12 +16,6 @@ const plurals = new Intl.PluralRules('ru');
 const classCountLabel = count => ({ one: 'класс', few: 'класса' })[plurals.select(count)] ?? 'классов';
 const normalize = text => text.toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
 const searchNames = new Map(ALL_CLASSES.map(cls => [cls.id, normalize(cls.name)]));
-const bonusNames = {
-  atk: 'Урон', hp: 'Здоровье', def: 'Защита', spd: 'Скорость', crit: 'Шанс крита',
-  critDmg: 'Крит. урон', xpMult: 'Опыт', goldMult: 'Золото', dodge: 'Уворот',
-  lifesteal: 'Вампиризм', thorns: 'Шипы', magicShield: 'Маг. щит',
-  pierce: 'Пробитие', deathblow: 'Смерт. удар', poison: 'Яд', burn: 'Горение',
-};
 
 export class ClassTreeGraph {
   constructor(state) {
@@ -81,6 +76,7 @@ export class ClassTreeGraph {
           <div class="ca-tabs" role="group" aria-label="Вид дерева">
             <button type="button" data-view="atlas"><span aria-hidden="true">✦</span> Атлас</button>
             <button type="button" data-view="list"><span aria-hidden="true">☷</span> Список</button>
+            <button type="button" class="ca-images" data-images aria-haspopup="dialog" aria-controls="hero-image-atlas"><span aria-hidden="true">✦</span> Атлас образов</button>
           </div>
           <div class="ca-status-tabs" role="group" aria-label="Статус класса">
             <button type="button" data-status="all">Все</button>
@@ -209,6 +205,7 @@ export class ClassTreeGraph {
     if (!button) return;
     const { view, status, branch, classId, page, zoom } = button.dataset;
     if (button.hasAttribute('data-close')) this.close();
+    else if (button.hasAttribute('data-images')) window.game.openImageAtlas();
     else if (view) {
       this.view = view;
       this._render();

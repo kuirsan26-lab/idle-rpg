@@ -32,7 +32,7 @@
 .hero-weather { overflow: hidden; }
 
 @media (prefers-reduced-motion: no-preference) {
-  #inventory-overlay[open] :is(.hero-portrait-fx, .hero-weather, .hero-portrait-shader) { display: block; }
+  :is(#inventory-overlay, #hero-image-atlas)[open] :is(.hero-portrait-fx, .hero-weather, .hero-portrait-shader) { display: block; }
 }
 
 .hero-portrait-effect {

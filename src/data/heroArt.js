@@ -47,6 +47,16 @@ const CLASS_ART = new Map([
 
 export const HERO_ART = [...CLASS_ART.values()];
 const ART_BY_ID = new Map(HERO_ART.map(art => [art.id, art]));
+const OWN_ILLUSTRATIONS = [...CLASS_ART]
+  .filter(([classId, art]) => CLASS_MAP.has(classId) && art.portrait)
+  .map(([classId, art]) => ({ cls: CLASS_MAP.get(classId), art }));
+
+export function getHeroIllustrations({ discoveredClasses, unlockedClasses, currentClass }) {
+  const opened = new Set([...discoveredClasses, ...unlockedClasses, currentClass]);
+  return OWN_ILLUSTRATIONS.map(({ cls, art }) => opened.has(cls.id)
+    ? { branch: cls.branch, cls, art }
+    : { branch: cls.branch });
+}
 
 export function getHeroArt(classId, { inheritedArtId, isAvailable = () => true } = {}) {
   const own = CLASS_ART.get(classId);

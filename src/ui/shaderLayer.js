@@ -97,7 +97,7 @@ export function attachShaderLayer(scene, fragmentSource, { className, width, hei
   });
 
   function start() {
-    if (!visible || request !== undefined) return;
+    if (disposed || !visible || request !== undefined) return;
     gl ??= canvas.getContext('webgl', { alpha: true, antialias: false, depth: false });
     if (!gl || gl.isContextLost()) return;
     renderer ??= createRenderer(gl, fragmentSource, image);

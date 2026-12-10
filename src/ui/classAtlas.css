@@ -74,6 +74,7 @@
 .ca-tabs, .ca-status-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
 .ca-tabs { padding-right: 8px; border-right: 1px solid var(--ca-line); }
 .ca-tabs span, .ca-status-tabs span, .ca-tier span { color: var(--ca-gold); }
+#class-graph-overlay .ca-images { border-color: #93614a; color: #ffdda6; }
 .ca-tier { margin-left: auto; color: var(--ca-muted); white-space: nowrap; }
 .ca-tier select { margin-left: 5px; }
 
