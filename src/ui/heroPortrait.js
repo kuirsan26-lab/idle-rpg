@@ -45,6 +45,17 @@ const PORTRAIT_SCENES = {
       ['ripple', 82.4, 90.5, 6, 1.4],
     ],
   },
+  paladin_class: {
+    ratio: 1122 / 1402,
+    layers: [
+      ['mist', 76, 25, 29, 22],
+      ['glow', 83, 46, 26, 22],
+      ['flame', 76.5, 48.3, 1.5, 2.4],
+      ['flame', 79.2, 46.5, 1.6, 2.8],
+      ['flame', 82.9, 42.8, 2.2, 3.8],
+      ['flame', 86.4, 45.8, 1.6, 2.7],
+    ],
+  },
   rogue_class: {
     ratio: 1122 / 1402,
     weather: 'storm',
