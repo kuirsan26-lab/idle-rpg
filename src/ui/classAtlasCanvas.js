@@ -91,7 +91,8 @@ export class ClassAtlasCanvas {
       const dy = event.clientY - this.drag.y;
       if (!this.drag.moved && Math.hypot(dx, dy) < 5) return;
       this.drag.moved = true;
-      this.center(this.drag.cx - dx / (canvas.clientWidth * this.zoom), this.drag.cy - dy / (canvas.clientHeight * this.zoom));
+      const rect = canvas.getBoundingClientRect();
+      this.center(this.drag.cx - dx / (rect.width * this.zoom), this.drag.cy - dy / (rect.height * this.zoom));
     });
     canvas.addEventListener('pointerup', event => {
       if (this.drag?.id !== event.pointerId) return;
@@ -181,8 +182,9 @@ export class ClassAtlasCanvas {
 
   hit(event) {
     const rect = this.canvas.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
+    if (!rect.width || !rect.height) return;
+    const x = (event.clientX - rect.left) * this.canvas.clientWidth / rect.width;
+    const y = (event.clientY - rect.top) * this.canvas.clientHeight / rect.height;
     let best;
     let distance = Infinity;
     for (const hit of this.hits) {
