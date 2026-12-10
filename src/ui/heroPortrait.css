@@ -143,6 +143,21 @@
   to { transform: translate(var(--hero-drift-x), var(--hero-drift-y)) scale(1.18); opacity: .85; }
 }
 
+.hero-portrait-firefly {
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #e7efad;
+  box-shadow: 0 0 5px 1px #bcd36a8c;
+  animation: hero-firefly-drift 5.4s ease-in-out var(--hero-fx-delay) infinite;
+}
+@keyframes hero-firefly-drift {
+  0%, 100% { transform: translate(-8px, 3px); opacity: 0; }
+  30% { opacity: .85; }
+  57% { transform: translate(7px, -9px); opacity: .25; }
+  75% { opacity: .72; }
+}
+
 .hero-portrait-ripple {
   border: 1px solid #bdccea80;
   border-radius: 50%;

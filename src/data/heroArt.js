@@ -38,6 +38,11 @@ const CLASS_ART = new Map([
     footOrigin: 0.875, displaySize: 150, portrait: 'hero_archer_watchpost.jpg',
     hudPortrait: 'hero_archer_portrait.png',
   }],
+  ['ranger', {
+    id: 'ranger_class', branch: 'archer', sheet: 'hero_ranger_arena', frameSize: 128,
+    footOrigin: 0.875, displaySize: 150, portrait: 'hero_ranger_creek.jpg',
+    hudPortrait: 'hero_ranger_portrait.png',
+  }],
 ]);
 
 export const HERO_ART = [...CLASS_ART.values()];

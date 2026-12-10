@@ -10,6 +10,19 @@ const PORTRAIT_SCENES = {
       ['lantern', 82.7, 55.8, 24, 21],
     ],
   },
+  ranger_class: {
+    ratio: 1122 / 1402,
+    layers: [
+      ['mist', 84, 51, 37, 23],
+      ['mist', 92, 63, 32, 14],
+      ['firefly', 14, 51],
+      ['firefly', 20.6, 43.2],
+      ['firefly', 14.8, 59.6],
+      ['firefly', 74.6, 51.2],
+      ['firefly', 88.5, 58.8],
+      ['firefly', 78.6, 63.8],
+    ],
+  },
   mage_class: {
     ratio: 1122 / 1402,
     layers: [
