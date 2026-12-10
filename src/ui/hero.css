@@ -94,6 +94,7 @@
 .hero-art img { display: block; position: absolute; left: 0; top: 0; }
 .hero-art[data-layout="portrait"] img { width: 100%; height: 100%; object-fit: cover; object-position: center var(--hero-portrait-focus, 50%); }
 .hero-art[data-hero-art="warrior_class"] { --hero-portrait-focus: 49%; }
+.hero-art[data-hero-art="berserker_class"] { --hero-portrait-focus: 23%; }
 .hero-art:is([data-hero-art="mage_class"], [data-hero-art="archer_class"]) { --hero-portrait-focus: 29%; }
 .hero-art[data-layout="sheet"]::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #09071080, #1c102930); }
 .hero-art .hero-sprite-frame { width: min(65%, 380px); aspect-ratio: 1; position: relative; overflow: hidden; }
