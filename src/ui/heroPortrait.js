@@ -33,9 +33,21 @@ const PORTRAIT_SCENES = {
     motion: attachWarriorPortraitShader,
     layers: [],
   },
+  berserker_class: {
+    ratio: 1122 / 1402,
+    weather: 'rain',
+    layers: [
+      ['glow', 73.6, 48, 7, 6],
+      ['glow', 94.1, 67, 21, 21],
+      ['reflection', 87.5, 85.6, 22, 6],
+      ['ripple', 44.2, 77.1, 4.5, 1],
+      ['ripple', 55, 87.8, 7, 1.6],
+      ['ripple', 82.4, 90.5, 6, 1.4],
+    ],
+  },
   rogue_class: {
     ratio: 1122 / 1402,
-    storm: true,
+    weather: 'storm',
     layers: [
       ['lantern', 88.4, 20, 15, 20],
       ['window', 81.8, 35, 3.8, 7.3],
@@ -77,9 +89,10 @@ export function createHeroPortrait(image, artId) {
   scene.append(effects);
   view.append(scene);
 
-  if (config.storm) {
+  if (config.weather) {
     const weather = document.createElement('div');
     weather.className = 'hero-weather';
+    weather.dataset.weather = config.weather;
     weather.setAttribute('aria-hidden', 'true');
     const rain = document.createElement('div');
     rain.className = 'hero-weather-rain';

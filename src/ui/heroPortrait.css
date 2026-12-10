@@ -157,7 +157,7 @@
   84%, 100% { transform: scale(1.28, 1); opacity: 0; }
 }
 
-.hero-weather::before {
+.hero-weather[data-weather="storm"]::before {
   content: '';
   position: absolute; inset: 0;
   background:
@@ -171,6 +171,7 @@
   position: absolute; inset: 0; overflow: hidden;
   mask-image: linear-gradient(110deg, #0009, #0003 37%, #0005 58%, #000e 82%);
 }
+.hero-weather[data-weather="rain"] .hero-weather-rain { opacity: .74; }
 .hero-weather-rain::before, .hero-weather-rain::after {
   content: '';
   position: absolute; inset: -280px -24% -120px;
