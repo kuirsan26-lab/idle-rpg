@@ -185,7 +185,7 @@
 .ia-frame {
   position: relative;
   overflow: hidden;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: var(--ia-ratio, .8);
   border: 1px solid #a17260;
   border-radius: 7px;
   background: #18111c;
@@ -194,6 +194,24 @@
 .ia-frame .ia-art { background: #18111c; }
 .ia-art::after { display: none; }
 .ia-art .hero-portrait-view, .ia-art[data-layout="portrait"] > img { transform: none; }
+.ia-expand {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: end;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+}
+.ia-expand span {
+  min-width: 32px;
+  padding: 3px;
+  border: 1px solid var(--ia-border);
+  border-radius: 5px;
+  background: #100911d9;
+  color: var(--ia-gold);
+  font-size: 19px;
+}
 .ia-info { padding-top: 9px; }
 .ia-tier { color: var(--ia-gold); font-size: 13px; }
 .ia-info h2 {
@@ -251,10 +269,40 @@
   .ia-grid { grid-template-columns: repeat(auto-fill, minmax(99px, 1fr)); gap: 8px; padding: 9px; }
   .ia-collection-header { padding: 8px 9px; }
   .ia-detail { display: none; flex: 1; border: 0; }
-  #hero-image-atlas[data-screen="detail"] :is(.ia-filters, .ia-collection) { display: none; }
-  #hero-image-atlas[data-screen="detail"] .ia-detail { display: block; }
-  .ia-back { display: inline-block; margin-bottom: 8px; }
   .ia-preview { grid-template-columns: minmax(0, 1fr); }
   .ia-frame { width: min(100%, 400px); margin-inline: auto; }
   .ia-info { padding: 0 4px 6px; }
+}
+
+#hero-image-atlas[data-screen="detail"] {
+  width: 100%;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+}
+#hero-image-atlas[data-screen="detail"] :is(.ia-header, .ia-filters, .ia-collection, .ia-info, .ia-expand) { display: none; }
+#hero-image-atlas[data-screen="detail"] .ia-layout { display: flex; }
+#hero-image-atlas[data-screen="detail"] .ia-detail {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 1;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: #0c0810;
+}
+#hero-image-atlas[data-screen="detail"] .ia-preview { display: contents; }
+#hero-image-atlas[data-screen="detail"] .ia-frame {
+  width: min(100vw, calc(100dvh * var(--ia-ratio, .8)));
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+}
+#hero-image-atlas[data-screen="detail"] .ia-back {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  left: max(10px, env(safe-area-inset-left));
+  top: max(10px, env(safe-area-inset-top));
 }

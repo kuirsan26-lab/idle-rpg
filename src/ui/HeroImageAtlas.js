@@ -9,7 +9,6 @@ const branches = ['all', ...ATLAS_BRANCHES];
 const tiers = ['Тир 0', 'Тир I', 'Тир II', 'Тир III', 'Тир IV', 'Тир V',
   'Тир VI', 'Тир VII', 'Тир VIII', 'Тир IX', 'Тир X'];
 const percent = new Intl.NumberFormat('ru', { style: 'percent', signDisplay: 'always' });
-const narrowScreen = matchMedia('(max-width: 760px)');
 const branchName = branch => branch === 'all' ? 'Все образы' : CLASS_MAP.get(branch).name;
 const imageUrl = art => `${import.meta.env.BASE_URL}sprites/heroes/${art.portrait}`;
 
@@ -62,7 +61,13 @@ export class HeroImageAtlas {
         <section class="ia-detail" aria-label="Просмотр иллюстрации">
           <button type="button" class="ia-back" data-action="back">‹ К коллекции</button>
           <div class="ia-preview" hidden>
-            <div class="ia-frame"><div class="hero-art ia-art" data-layout="portrait"></div></div>
+            <div class="ia-frame">
+              <div class="hero-art ia-art" data-layout="portrait"></div>
+              <button type="button" class="ia-expand" data-action="expand"
+                aria-label="Открыть иллюстрацию на весь экран" title="Открыть иллюстрацию на весь экран">
+                <span aria-hidden="true">⛶</span>
+              </button>
+            </div>
             <div class="ia-info">
               <p class="ia-tier"></p>
               <h2 tabindex="-1" aria-live="polite"></h2>
@@ -82,16 +87,30 @@ export class HeroImageAtlas {
     this.sort = dialog.querySelector('select');
     this.title = dialog.querySelector('.ia-info h2');
     this.picture = dialog.querySelector('.ia-art');
+    this.frame = dialog.querySelector('.ia-frame');
+    this.back = dialog.querySelector('.ia-back');
     this.random = dialog.querySelector('.ia-random');
     this.filters = [...dialog.querySelectorAll('[data-branch]')];
     this.preview = dialog.querySelector('.ia-preview');
-    this.detail = dialog.querySelector('.ia-detail');
     this.empty = dialog.querySelector('.ia-empty');
     this.progress = dialog.querySelector('progress');
 
     dialog.addEventListener('click', event => this._click(event));
+    dialog.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || dialog.dataset.screen !== 'detail') return;
+      event.preventDefault();
+      this._returnToCollection();
+    });
+    dialog.addEventListener('cancel', event => {
+      if (dialog.dataset.screen !== 'detail') return;
+      event.preventDefault();
+      this._returnToCollection();
+    });
     dialog.addEventListener('close', () => {
-      if (!dialog.open) this._clearPreview();
+      if (!dialog.open) {
+        this._clearPreview();
+        this.viewerTrigger = undefined;
+      }
     });
     this.sort.addEventListener('change', () => this._render());
   }
@@ -113,17 +132,16 @@ export class HeroImageAtlas {
       this.branch = branch;
       this._render();
       this.dialog.querySelector('.ia-scroll').scrollTop = 0;
-    } else if (imageClass) {
-      this._select(imageClass);
+    } else if (imageClass || action === 'expand') {
+      this._select(imageClass ?? this.selected, button);
     } else if (action === 'close') {
       this.dialog.close();
     } else if (action === 'back') {
-      this.dialog.dataset.screen = 'collection';
-      this.grid.querySelector('[aria-pressed="true"]')?.focus();
+      this._returnToCollection();
     } else if (action === 'random') {
       const alternatives = this.opened.filter(({ cls }) => cls.id !== this.selected);
       const pool = alternatives.length ? alternatives : this.opened;
-      if (pool.length) this._select(pool[Math.floor(Math.random() * pool.length)].cls.id);
+      if (pool.length) this._select(pool[Math.floor(Math.random() * pool.length)].cls.id, button);
     }
   }
 
@@ -155,20 +173,29 @@ export class HeroImageAtlas {
     this._renderSelection(entry);
   }
 
-  _select(id) {
+  _select(id, trigger) {
     const entry = this.opened.find(({ cls }) => cls.id === id);
     if (!entry) return;
     this.selected = id;
+    this.viewerTrigger = trigger;
     this.dialog.dataset.screen = 'detail';
     this._renderSelection(entry);
-    this.detail.scrollTop = 0;
-    if (narrowScreen.matches) this.title.focus({ preventScroll: true });
+    this.back.focus();
+  }
+
+  _returnToCollection() {
+    this.dialog.dataset.screen = 'collection';
+    const target = this.viewerTrigger?.getClientRects().length ? this.viewerTrigger
+      : this.grid.querySelector('[aria-pressed="true"]') ?? this.dialog.querySelector('.ia-close');
+    target.focus();
+    this.viewerTrigger = undefined;
   }
 
   _clearPreview() {
     this.disposePortrait?.();
     this.disposePortrait = undefined;
     this.picture.replaceChildren();
+    this.frame.style.removeProperty('--ia-ratio');
   }
 
   _renderSelection(entry) {
@@ -179,7 +206,10 @@ export class HeroImageAtlas {
     this.empty.hidden = Boolean(entry);
     if (entry?.art.id === this.picture.dataset.heroArt && this.picture.firstChild) return;
     this._clearPreview();
-    if (!entry) return;
+    if (!entry) {
+      if (this.dialog.dataset.screen === 'detail') this._returnToCollection();
+      return;
+    }
 
     const { cls, art } = entry;
     this.title.textContent = cls.name;
@@ -193,6 +223,11 @@ export class HeroImageAtlas {
       `<dt>${CLASS_BONUS_NAMES[id] ?? id}</dt><dd>${percent.format(value)}</dd>`).join('');
     const image = new Image();
     image.alt = `Иллюстрация класса «${cls.name}»`;
+    image.addEventListener('load', () => {
+      if (this.picture.contains(image)) {
+        this.frame.style.setProperty('--ia-ratio', image.naturalWidth / image.naturalHeight);
+      }
+    }, { once: true });
     image.src = imageUrl(art);
     this.picture.dataset.heroArt = art.id;
     const { element, dispose } = createHeroPortrait(image, art.id);
