@@ -89,6 +89,18 @@ const PORTRAIT_SCENES = {
       ['ripple', 82.4, 90.5, 6, 1.4],
     ],
   },
+  destroyer_class: {
+    ratio: 1122 / 1402,
+    layers: [
+      ['mist', 27, 80, 31, 12],
+      ['mist', 67, 65, 24, 15],
+      ['steam', 94, 54, 17, 18],
+      ['glow', 93.3, 58.2, 20, 12],
+      ['embers', 91, 56.9],
+      ['embers', 84.9, 55.8],
+      ['reflection', 76.4, 74, 16, 5],
+    ],
+  },
   paladin_class: {
     ratio: 1122 / 1402,
     layers: [

@@ -18,6 +18,11 @@ const CLASS_ART = new Map([
     footOrigin: 0.875, displaySize: 150, portrait: 'hero_berserker_breach.jpg',
     hudPortrait: 'hero_berserker_portrait.png',
   }],
+  ['destroyer', {
+    id: 'destroyer_class', branch: 'warrior', sheet: 'hero_destroyer_arena', frameSize: 128,
+    footOrigin: 0.875, displaySize: 150, portrait: 'hero_destroyer_shattered_gate.jpg',
+    hudPortrait: 'hero_destroyer_portrait.png',
+  }],
   ['paladin', {
     id: 'paladin_class', branch: 'warrior', sheet: 'hero_paladin_arena', frameSize: 128,
     footOrigin: 0.875, displaySize: 150, portrait: 'hero_paladin_chapel.jpg',
