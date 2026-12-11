@@ -170,6 +170,22 @@
   85% { transform: translate(13px, -15px); opacity: .12; }
 }
 
+.hero-portrait-leaf {
+  width: 7px;
+  height: 3px;
+  border-radius: 0 80%;
+  background: #d69950;
+  animation: hero-leaf-drift 7s ease-in-out var(--hero-fx-delay) infinite;
+}
+@keyframes hero-leaf-drift {
+  0%, 100% { opacity: 0; }
+  0% { transform: translate(-13px, -7px) rotate(-22deg); }
+  32% { opacity: .8; }
+  54% { transform: translate(10px, 6px) rotate(118deg); }
+  74% { opacity: .5; }
+  100% { transform: translate(33px, 24px) rotate(235deg); }
+}
+
 .hero-portrait-steam {
   background: radial-gradient(ellipse, #b0c9d145, #91afbb20 37%, transparent 68%);
   mix-blend-mode: screen;

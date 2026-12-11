@@ -98,6 +98,7 @@
 .hero-art[data-hero-art="destroyer_class"] { --hero-portrait-focus: 15%; }
 .hero-art[data-hero-art="paladin_class"] { --hero-portrait-focus: 19%; }
 .hero-art[data-hero-art="ranger_class"] { --hero-portrait-focus: 15%; }
+.hero-art[data-hero-art="tracker_class"] { --hero-portrait-focus: 62%; }
 .hero-art:is([data-hero-art="assassin_class"], [data-hero-art="thief_class"], [data-hero-art="sniper_class"]) {
   --hero-portrait-focus: 40%;
 }
@@ -291,6 +292,10 @@
     height: clamp(300px, 84vw, 535px);
   }
   #inventory-overlay .hero-art[data-hero-art="destroyer_class"] { --hero-portrait-focus: 7%; }
+  .hero-figure:has(> .hero-art[data-hero-art="tracker_class"]) {
+    height: clamp(310px, 88vw, 535px);
+  }
+  #inventory-overlay .hero-art[data-hero-art="tracker_class"] { --hero-portrait-focus: 70%; }
   .hero-sheet-identity { inset: 8px 10px auto; }
   #hero-level { font-size: 11px; }
   .hero-art[data-layout="portrait"] > img { transform: scale(1.09); transform-origin: 50% 54%; }

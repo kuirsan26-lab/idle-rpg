@@ -23,6 +23,17 @@ const PORTRAIT_SCENES = {
       ['firefly', 78.6, 63.8],
     ],
   },
+  tracker_class: {
+    ratio: 1122 / 1402,
+    layers: [
+      ['mist', 83, 44, 37, 17],
+      ['mist', 89, 63, 30, 14],
+      ['leaf', 79, 37],
+      ['leaf', 88, 32],
+      ['leaf', 95, 39],
+      ['leaf', 82, 45],
+    ],
+  },
   sniper_class: {
     ratio: 1122 / 1402,
     layers: [

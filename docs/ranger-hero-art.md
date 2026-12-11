@@ -9,7 +9,7 @@
 | [hero_ranger_arena.png](../public/sprites/heroes/hero_ranger_arena.png) | Прозрачный боевой лист 512×512, 16 кадров по 128×128 |
 | [hero_ranger_arena.json](../public/sprites/heroes/hero_ranger_arena.json) | Стойка, выстрел, реакция на попадание и гибель |
 
-[heroArt.js](../src/data/heroArt.js) подключает комплект к классу `ranger`. Страж Леса и Следопыт наследуют этот образ. [Туман и светлячки](hero-portrait-effects.md#туман-и-светлячки-у-ручья-рейнджера) привязаны к исходному изображению. Вертикальный фокус в [hero.css](../src/ui/hero.css) установлен на 15%.
+[heroArt.js](../src/data/heroArt.js) подключает комплект к классу `ranger`. Страж Леса наследует этот образ, у [Следопыта](tracker-hero-art.md) есть собственный комплект. [Туман и светлячки](hero-portrait-effects.md#туман-и-светлячки-у-ручья-рейнджера) привязаны к исходному изображению. Вертикальный фокус в [hero.css](../src/ui/hero.css) установлен на 15%.
 
 ## Экспорт
 
