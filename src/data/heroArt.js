@@ -73,6 +73,11 @@ const CLASS_ART = new Map([
     footOrigin: 0.875, displaySize: 150, portrait: 'hero_tracker_ravine.jpg',
     hudPortrait: 'hero_tracker_portrait.png',
   }],
+  ['storm_tracker', {
+    id: 'storm_tracker_class', branch: 'archer', sheet: 'hero_storm_tracker_arena', frameSize: 128,
+    footOrigin: 0.875, displaySize: 150, portrait: 'hero_storm_tracker_pass.jpg',
+    hudPortrait: 'hero_storm_tracker_portrait.png',
+  }],
   ['sniper', {
     id: 'sniper_class', branch: 'archer', sheet: 'hero_sniper_arena', frameSize: 128,
     footOrigin: 0.875, displaySize: 150, portrait: 'hero_sniper_parapet.jpg',

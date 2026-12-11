@@ -33,7 +33,8 @@
 
 @media (prefers-reduced-motion: no-preference) {
   :is(#inventory-overlay, #hero-image-atlas)[open] :is(.hero-portrait-fx, .hero-weather, .hero-portrait-shader) { display: block; }
-  :is(#inventory-overlay, #hero-image-atlas) .tracker-portrait-shader[data-rendering] + .hero-portrait-fx { display: none; }
+  :is(#inventory-overlay, #hero-image-atlas) :is(.tracker-portrait-shader, .storm-tracker-portrait-shader)[data-rendering] + .hero-portrait-fx,
+  :is(#inventory-overlay, #hero-image-atlas) .hero-portrait-view:has(.storm-tracker-portrait-shader[data-rendering]) > .hero-weather { display: none; }
 }
 
 .hero-portrait-effect {

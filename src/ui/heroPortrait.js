@@ -1,5 +1,6 @@
 import { attachWarriorPortraitShader } from './warriorPortraitShader.js';
 import { attachTrackerPortraitShader } from './trackerPortraitShader.js';
+import { attachStormTrackerPortraitShader } from './stormTrackerPortraitShader.js';
 
 // Координаты и размеры заданы в процентах исходной иллюстрации.
 const PORTRAIT_SCENES = {
@@ -34,6 +35,16 @@ const PORTRAIT_SCENES = {
       ['leaf', 88, 32],
       ['leaf', 95, 39],
       ['leaf', 82, 45],
+    ],
+  },
+  storm_tracker_class: {
+    ratio: 1122 / 1402,
+    motion: attachStormTrackerPortraitShader,
+    weather: 'storm',
+    layers: [
+      ['mist', 89, 55, 37, 17],
+      ['mist', 87, 73, 35, 18],
+      ['crystal', 92.1, 32, 13, 9],
     ],
   },
   sniper_class: {
