@@ -33,6 +33,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   :is(#inventory-overlay, #hero-image-atlas)[open] :is(.hero-portrait-fx, .hero-weather, .hero-portrait-shader) { display: block; }
+  :is(#inventory-overlay, #hero-image-atlas) .tracker-portrait-shader[data-rendering] + .hero-portrait-fx { display: none; }
 }
 
 .hero-portrait-effect {

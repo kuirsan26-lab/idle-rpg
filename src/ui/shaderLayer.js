@@ -108,11 +108,14 @@ export function attachShaderLayer(scene, fragmentSource, { className, width, hei
     cancelAnimationFrame(request);
     request = undefined;
     startTime = undefined;
+    delete canvas.dataset.rendering;
   }
 
   function paint(now) {
+    const firstFrame = startTime === undefined;
     startTime ??= now;
     renderer.draw((now - startTime) / 1000);
+    if (firstFrame) canvas.dataset.rendering = '';
     request = requestAnimationFrame(paint);
   }
 

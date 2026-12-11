@@ -1,4 +1,5 @@
 import { attachWarriorPortraitShader } from './warriorPortraitShader.js';
+import { attachTrackerPortraitShader } from './trackerPortraitShader.js';
 
 // Координаты и размеры заданы в процентах исходной иллюстрации.
 const PORTRAIT_SCENES = {
@@ -25,6 +26,7 @@ const PORTRAIT_SCENES = {
   },
   tracker_class: {
     ratio: 1122 / 1402,
+    motion: attachTrackerPortraitShader,
     layers: [
       ['mist', 83, 44, 37, 17],
       ['mist', 89, 63, 30, 14],
