@@ -98,7 +98,7 @@ const PORTRAIT_SCENES = {
       ['glow', 93.3, 58.2, 20, 12],
       ['embers', 91, 56.9],
       ['embers', 84.9, 55.8],
-      ['reflection', 76.4, 74, 16, 5],
+      ['reflection', 79.1, 25.5, 14, 4],
     ],
   },
   paladin_class: {
