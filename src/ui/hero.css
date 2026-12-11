@@ -97,6 +97,12 @@
 .hero-art[data-hero-art="berserker_class"] { --hero-portrait-focus: 23%; }
 .hero-art[data-hero-art="paladin_class"] { --hero-portrait-focus: 19%; }
 .hero-art[data-hero-art="ranger_class"] { --hero-portrait-focus: 15%; }
+.hero-art:is([data-hero-art="assassin_class"], [data-hero-art="thief_class"], [data-hero-art="sniper_class"]) {
+  --hero-portrait-focus: 40%;
+}
+.hero-art:is([data-hero-art="druid_class"], [data-hero-art="alchemist_class"]) {
+  --hero-portrait-focus: 22%;
+}
 .hero-art:is([data-hero-art="mage_class"], [data-hero-art="archer_class"]) { --hero-portrait-focus: 29%; }
 .hero-art[data-layout="sheet"]::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #09071080, #1c102930); }
 .hero-art .hero-sprite-frame { width: min(65%, 380px); aspect-ratio: 1; position: relative; overflow: hidden; }

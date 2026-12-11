@@ -158,6 +158,29 @@
   75% { opacity: .72; }
 }
 
+.hero-portrait-mote {
+  width: 2px;
+  height: 2px;
+  background: #d3d4ca;
+  animation: hero-mote-drift 6s ease-in-out var(--hero-fx-delay) infinite;
+}
+@keyframes hero-mote-drift {
+  0%, 100% { transform: translate(-9px, 8px); opacity: 0; }
+  40% { opacity: .46; }
+  85% { transform: translate(13px, -15px); opacity: .12; }
+}
+
+.hero-portrait-steam {
+  background: radial-gradient(ellipse, #b0c9d145, #91afbb20 37%, transparent 68%);
+  mix-blend-mode: screen;
+  animation: hero-portrait-steam 5.2s ease-out infinite;
+}
+@keyframes hero-portrait-steam {
+  0% { transform: translate(5%, 25%) scale(.6, .5); opacity: 0; }
+  28% { opacity: .68; }
+  100% { transform: translate(-25%, -51%) scale(1.05, 1.24); opacity: 0; }
+}
+
 .hero-portrait-ripple {
   border: 1px solid #bdccea80;
   border-radius: 50%;

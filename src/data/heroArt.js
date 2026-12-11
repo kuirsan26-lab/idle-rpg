@@ -28,10 +28,30 @@ const CLASS_ART = new Map([
     footOrigin: 0.875, displaySize: 150, portrait: 'hero_rogue_passage.jpg',
     hudPortrait: 'hero_rogue_portrait.png',
   }],
+  ['assassin', {
+    id: 'assassin_class', branch: 'rogue', sheet: 'hero_assassin_arena', frameSize: 128,
+    footOrigin: 0.875, displaySize: 150, portrait: 'hero_assassin_rooftop.jpg',
+    hudPortrait: 'hero_assassin_portrait.png',
+  }],
+  ['thief', {
+    id: 'thief_class', branch: 'rogue', sheet: 'hero_thief_arena', frameSize: 128,
+    footOrigin: 0.875, displaySize: 150, portrait: 'hero_thief_counting_house.jpg',
+    hudPortrait: 'hero_thief_portrait.png',
+  }],
   ['mage', {
     id: 'mage_class', branch: 'mage', sheet: 'hero_mage_arena', frameSize: 128,
     footOrigin: 0.875, displaySize: 150, portrait: 'hero_mage_study.jpg',
     hudPortrait: 'hero_mage_portrait.png',
+  }],
+  ['druid', {
+    id: 'druid_class', branch: 'mage', sheet: 'hero_druid_arena', frameSize: 128,
+    footOrigin: 0.875, displaySize: 150, portrait: 'hero_druid_stone_circle.jpg',
+    hudPortrait: 'hero_druid_portrait.png',
+  }],
+  ['alchemist', {
+    id: 'alchemist_class', branch: 'mage', sheet: 'hero_alchemist_arena', frameSize: 128,
+    footOrigin: 0.875, displaySize: 150, portrait: 'hero_alchemist_workshop.jpg',
+    hudPortrait: 'hero_alchemist_portrait.png',
   }],
   ['archer', {
     id: 'archer_class', branch: 'archer', sheet: 'hero_archer_arena', frameSize: 128,
@@ -42,6 +62,11 @@ const CLASS_ART = new Map([
     id: 'ranger_class', branch: 'archer', sheet: 'hero_ranger_arena', frameSize: 128,
     footOrigin: 0.875, displaySize: 150, portrait: 'hero_ranger_creek.jpg',
     hudPortrait: 'hero_ranger_portrait.png',
+  }],
+  ['sniper', {
+    id: 'sniper_class', branch: 'archer', sheet: 'hero_sniper_arena', frameSize: 128,
+    footOrigin: 0.875, displaySize: 150, portrait: 'hero_sniper_parapet.jpg',
+    hudPortrait: 'hero_sniper_portrait.png',
   }],
 ]);
 

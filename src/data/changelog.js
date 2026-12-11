@@ -3,10 +3,17 @@
  * При каждом релизе: обновить GAME_VERSION и добавить запись в CHANGELOG.
  */
 
-export const GAME_VERSION = '2.5.2';
+export const GAME_VERSION = '2.5.3';
 
 // type: 'new' | 'changed' | 'fixed' | 'balance'
 export const CHANGELOG = [
+  {
+    version: '2.5.3',
+    date: '2026-12-11',
+    entries: [
+      { type: 'new', text: '🎨 Убийца, Вор, Снайпер, Друид и Алхимик получили свои портреты, боевые анимации и живые иллюстрации для окна «Герой» и Атласа образов.' },
+    ],
+  },
   {
     version: '2.5.2',
     date: '2026-12-11',

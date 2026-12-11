@@ -23,12 +23,43 @@ const PORTRAIT_SCENES = {
       ['firefly', 78.6, 63.8],
     ],
   },
+  sniper_class: {
+    ratio: 1122 / 1402,
+    layers: [
+      ['mist', 86, 35, 38, 16],
+      ['mist', 96, 42, 27, 14],
+      ['mote', 72, 31],
+      ['mote', 83, 25],
+      ['mote', 91, 38],
+    ],
+  },
   mage_class: {
     ratio: 1122 / 1402,
     layers: [
       ['crystal', 70.7, 20.2, 20, 16],
       ['glow', 92.4, 48, 21, 17],
       ['flame', 92.4, 49.6, 2.4, 3.8],
+    ],
+  },
+  druid_class: {
+    ratio: 1122 / 1402,
+    layers: [
+      ['mist', 91, 37, 22, 32],
+      ['firefly', 82, 25],
+      ['firefly', 92, 33],
+      ['firefly', 87, 43],
+      ['firefly', 77, 52],
+      ['firefly', 95, 55],
+    ],
+  },
+  alchemist_class: {
+    ratio: 1122 / 1402,
+    layers: [
+      ['steam', 78.9, 39, 13, 16],
+      ['glow', 80.4, 51.8, 21, 17],
+      ['flame', 80.4, 52.5, 2.8, 2.6],
+      ['mote', 76, 35],
+      ['mote', 84, 37],
     ],
   },
   novice: {
@@ -81,6 +112,26 @@ const PORTRAIT_SCENES = {
       ['ripple', 79, 67, 6, 1.7],
       ['ripple', 82.4, 74, 5, 1.4],
       ['ripple', 86, 93.8, 12, 2.8],
+    ],
+  },
+  assassin_class: {
+    ratio: 1122 / 1402,
+    layers: [
+      ['mist', 87, 26, 40, 16],
+      ['window', 96, 38.2, 6, 8],
+      ['window', 90.3, 56.9, 3.2, 5],
+      ['mote', 85, 29],
+      ['mote', 92, 45],
+    ],
+  },
+  thief_class: {
+    ratio: 1122 / 1402,
+    layers: [
+      ['glow', 93, 42.8, 19, 17],
+      ['flame', 92.4, 41.5, 2.3, 4],
+      ['mote', 87, 35],
+      ['mote', 93, 38],
+      ['mote', 88, 47],
     ],
   },
 };
